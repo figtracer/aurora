@@ -1,0 +1,37 @@
+name: Aurora alert
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test push
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurora-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check conditions and push
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ vars.NTFY_SERVER }}
+          TEST: ${{ inputs.test && '1' || '' }}
+        # The script logs a line and exits 0 when NTFY_TOPIC is empty.
+        run: node alert/check.mjs

@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070a12">
-<meta name="description" content="Live aurora conditions for southwest Iceland: solar wind, Kp and cloud cover.">
+<meta name="description" content="Live aurora conditions for southwest Iceland: solar wind, Kp, aurora chance and cloud cover.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aurora">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Aurora Monitor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070a12'/%3E%3Cpath d='M5 23c5-9 8-13 11-13s6 4 11 13' fill='none' stroke='%235ce1a6' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#070a12;--panel:#0d1220;--line:#1a2234;--text:#dfe6f3;--muted:#8794ab;--faint:#56627a;
-  --red:#ff5d62;--green:#5ce1a6;--amber:#ffc65c;--cloud:#a9b8d0;--pos:#3b4a64;--bt:#c4cfe4;
+  --red:#ff5d62;--green:#5ce1a6;--amber:#ffc65c;--cloud:#a9b8d0;--pos:#3b4a64;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -19,32 +25,45 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-a
 main{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 h1{font-size:14px;font-weight:600;letter-spacing:.04em;margin:0;color:var(--muted);text-transform:uppercase}
+.hd{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--panel)}
-.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--muted);padding:6px 13px;border-radius:999px;cursor:pointer}
+.seg button{font:inherit;font-size:13px;border:0;background:none;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:#1d2842;color:var(--text)}
-.seg button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
-.verdict{margin:22px 0 0}
+.bell{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--muted);padding:7px 12px 7px 10px;cursor:pointer}
+.bell svg{width:15px;height:15px;flex:none}
+.bell[data-s="on"]{color:var(--green);border-color:#1f4a3a}
+.bell[data-s="on"] path{fill:currentColor}
+.bell[data-s="na"]{color:var(--faint)}
+.seg button:focus-visible,.bell:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.banner{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;color:var(--amber);background:#1a160c;border:1px solid #4a3c1f;border-radius:999px;padding:4px 12px}
+.banner[hidden]{display:none}
+.verdict{margin:20px 0 0}
 .verdict .big{font-size:clamp(42px,12.5vw,72px);font-weight:750;line-height:1.02;letter-spacing:-.02em}
-.verdict .why{margin-top:10px;color:var(--muted)}
+.verdict .why{margin-top:10px;color:var(--muted);min-height:1.45em}
 .verdict .why b{color:var(--text);font-weight:650}
 .verdict[data-v="go"] .big{color:var(--green);text-shadow:0 0 30px rgba(92,225,166,.35)}
 .verdict[data-v="look"] .big{color:var(--amber)}
 .verdict[data-v="covered"] .big{color:var(--cloud)}
 .verdict[data-v="none"] .big{color:var(--faint)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:22px}
-@media (min-width:620px){.grid{grid-template-columns:repeat(4,1fr)}}
-.ro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px 12px}
-.ro .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+@media (min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.ro{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 14px 15px}
+.ro .k{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.ro .k span{text-transform:none;letter-spacing:0;color:var(--faint);overflow:hidden;text-overflow:ellipsis}
 .ro .v{font-size:30px;font-weight:650;margin-top:2px;white-space:nowrap}
 .ro .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
-.ro .s{font-size:12px;color:var(--faint);margin-top:1px;min-height:1.45em}
-.ro.stale .v{opacity:.5}
+.g{position:relative;height:6px;margin-top:8px}
+.g .t{position:absolute;inset:0;border-radius:3px;overflow:hidden;background:#222b3e}
+.g .t i{position:absolute;top:0;bottom:0}
+.g .za{background:var(--amber);opacity:.55}
+.g .zg{background:var(--green);opacity:.65}
+.g b{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--panel)}
+.ro.stale .v,.ro.stale .g b{opacity:.45}
 .neg{color:var(--red)}
 .meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);margin-top:10px}
 .warn{color:var(--amber)}
 section{margin-top:26px}
-h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}
-h2 span{text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint);font-size:12px}
+h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
 .chart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 8px 6px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .ax{fill:var(--muted);font-size:10.5px}
@@ -52,25 +71,24 @@ h2 span{text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint);
 .legend svg{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px}
 .empty{color:var(--faint);font-size:13px;padding:28px 8px;text-align:center}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .checks li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:12px}
 .checks i{width:24px;height:24px;border-radius:50%;border:2px solid var(--faint);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;color:var(--bg)}
 .checks li[data-s="good"] i{background:var(--green);border-color:var(--green)}
 .checks li[data-s="good"] i::after{content:"\2713"}
 .checks li[data-s="some"] i{background:var(--amber);border-color:var(--amber)}
-.checks b{display:block;font-size:17px;font-weight:650}
-.checks span{display:block;font-size:14px;color:var(--muted)}
+.checks b{font-size:17px;font-weight:650}
 .checks em{font-style:normal;font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
 .checks li[data-s="off"] em{color:var(--muted)}
-.tips{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:15px;color:#c3cddf}
-.tips li{padding-left:16px;position:relative}
-.tips li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--green)}
-.guide dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;margin:0;font-size:15px}
-.guide dt{font-weight:650}
-.guide dd{margin:0;color:#c3cddf}
-.guide p{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:#c3cddf}
-footer{margin-top:28px;font-size:12px;color:var(--faint);line-height:1.6}
-footer .src{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px}
+details{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+summary{cursor:pointer;padding:12px 14px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:12px}
+details ul{list-style:none;margin:0;padding:0 14px 14px;display:grid;gap:6px;font-size:15px;color:#c3cddf}
+details li{padding-left:16px;position:relative}
+details li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--green)}
+footer{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.6}
+footer .src{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+footer .src:empty{display:none}
 footer .bad{color:var(--red)}
 footer a{color:var(--muted)}
 </style>
@@ -78,74 +96,76 @@ footer a{color:var(--muted)}
 <body>
 <main>
   <header>
-    <h1>Aurora · SW Iceland</h1>
-    <div class="seg" role="group" aria-label="Cloud forecast location">
-      <button type="button" data-loc="cabin" aria-pressed="true">Cabin</button>
-      <button type="button" data-loc="rvk" aria-pressed="false">Reykjavík</button>
+    <h1>Aurora</h1>
+    <div class="hd">
+      <button type="button" class="bell" id="bell" data-s="off" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>Alert me</span>
+      </button>
+      <div class="seg" role="group" aria-label="Cloud forecast location">
+        <button type="button" data-loc="cabin" aria-pressed="true">Cabin</button>
+        <button type="button" data-loc="rvk" aria-pressed="false">Reykjavík</button>
+      </div>
     </div>
   </header>
 
+  <div class="banner" id="banner" role="status" hidden></div>
+
   <div class="verdict" id="verdict" data-v="none" aria-live="polite">
     <div class="big" id="v-title">Loading…</div>
-    <div class="why" id="v-why">Fetching solar wind, Kp and cloud data.</div>
+    <div class="why" id="v-why"></div>
   </div>
 
   <div class="grid">
-    <div class="ro" id="ro-bz"><div class="k">Bz</div><div class="v"><span>–</span><small>nT</small></div><div class="s"></div></div>
-    <div class="ro" id="ro-bt"><div class="k">Bt</div><div class="v"><span>–</span><small>nT</small></div><div class="s"></div></div>
-    <div class="ro" id="ro-v"><div class="k">Speed</div><div class="v"><span>–</span><small>km/s</small></div><div class="s"></div></div>
-    <div class="ro" id="ro-n"><div class="k">Density</div><div class="v"><span>–</span><small>p/cm³</small></div><div class="s"></div></div>
+    <div class="ro" id="ro-chance"><div class="k">Aurora chance<span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-kp"><div class="k">Kp<span></span></div><div class="v"><span>–</span></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-bz"><div class="k">Bz avg<span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-bt"><div class="k">Bt<span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-v"><div class="k">Speed<span></span></div><div class="v"><span>–</span><small>km/s</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-cloud"><div class="k">Cloud<span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
   </div>
-  <div class="meta"><span id="m-read">Satellite reading –</span><span id="m-upd">updating…</span></div>
+  <div class="meta"><span id="m-read">Satellite –</span><span id="m-upd">updating…</span></div>
 
   <section>
-    <h2>Bz, last 3 hours <span>nT · UTC</span></h2>
+    <h2>Can you see it?</h2>
+    <div class="card">
+      <ul class="checks">
+        <li id="ck-dark" data-s="off"><i></i><b>Dark sky</b><em>–</em></li>
+        <li id="ck-clear" data-s="off"><i></i><b>Clear sky</b><em>–</em></li>
+        <li id="ck-bz" data-s="off"><i></i><b>Bz in the red</b><em>–</em></li>
+        <li id="ck-late" data-s="off"><i></i><b>Late evening</b><em>–</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Bz, last 3 h</h2>
     <div class="chart" id="c-bz"><div class="empty">Loading…</div></div>
   </section>
 
   <section>
-    <h2>Cloud cover, next 12 hours <span id="cl-note">–</span></h2>
+    <h2>Clouds, next 12 h</h2>
     <div class="chart" id="c-cloud"><div class="empty">Loading…</div></div>
   </section>
 
   <section>
-    <h2>Kp, last 24 h + forecast <span>3-h periods · UTC</span></h2>
+    <h2>Kp, 24 h + forecast</h2>
     <div class="chart" id="c-kp"><div class="empty">Loading…</div></div>
   </section>
 
-  <section class="guide">
-    <h2>When you'll see it</h2>
-    <div class="card">
-      <ul class="checks">
-        <li id="ck-dark" data-s="off"><i></i><div><b>Dark sky</b><span>Sun well below the horizon</span></div><em>–</em></li>
-        <li id="ck-clear" data-s="off"><i></i><div><b>Clear sky</b><span>Less than half cloud</span></div><em>–</em></li>
-        <li id="ck-bz" data-s="off"><i></i><div><b>Bz in the red</b><span>Below zero, the lower the better</span></div><em>–</em></li>
-        <li id="ck-late" data-s="off"><i></i><div><b>Late evening</b><span>Often best 22:00–02:00</span></div><em>–</em></li>
-      </ul>
-      <ul class="tips">
-        <li>Face north and look up.</li>
-        <li>Get away from lights. The cabin beats Reykjavík.</li>
-        <li>Give your eyes 15 minutes in the dark.</li>
-        <li>Faint aurora looks grey. Your phone camera shows the green.</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="guide">
-    <h2>Reading the numbers</h2>
-    <div class="card"><dl>
-      <dt>Bz</dt><dd>Red is good. −5 or lower is strong.</dd>
-      <dt>Speed</dt><dd>Faster hits harder. 550+ is fast.</dd>
-      <dt>Bt</dt><dd>Field strength. 10+ is strong.</dd>
-      <dt>Kp</dt><dd>Activity from 0 to 9. 4+ is strong, but 2–3 can show in Iceland.</dd>
-      <dt>Density</dt><dd>Particles in the wind. Matters least.</dd>
-    </dl>
-    <p>The satellite sees the wind 30–60 minutes before it hits Earth. Times are Iceland time (UTC).</p></div>
-  </section>
+  <details>
+    <summary>Tips</summary>
+    <ul>
+      <li>Face north and look up.</li>
+      <li>Get away from lights.</li>
+      <li>Give your eyes 15 minutes.</li>
+      <li>Faint aurora looks grey. Your phone camera sees the green.</li>
+    </ul>
+  </details>
 
   <footer>
-    <div>Data: <a href="https://www.swpc.noaa.gov/products/real-time-solar-wind" rel="noopener">NOAA SWPC</a> real-time solar wind and Kp, <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> clouds.</div>
     <div class="src" id="src"></div>
+    <div>Data: <a href="https://www.swpc.noaa.gov/" rel="noopener">NOAA SWPC</a> · <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a></div>
   </footer>
 </main>
 
@@ -153,37 +173,57 @@ footer a{color:var(--muted)}
 (() => {
 'use strict';
 
+const MIN = 60e3, HOUR = 3600e3, KP_STEP = 3 * HOUR, REFRESH_MS = 60e3, STALE_MS = 15 * MIN;
 const NOAA = 'https://services.swpc.noaa.gov';
+// "every" throttles a heavy feed: the OVATION file is about 150 KB and the model runs about every 5 minutes.
 const SRC = {
-  mag:   { label: 'Solar wind field',  url: NOAA + '/json/rtsw/rtsw_mag_1m.json' },
-  wind:  { label: 'Solar wind plasma', url: NOAA + '/json/rtsw/rtsw_wind_1m.json' },
-  kp:    { label: 'Kp observed',       url: NOAA + '/products/noaa-planetary-k-index.json' },
-  kpf:   { label: 'Kp forecast',       url: NOAA + '/products/noaa-planetary-k-index-forecast.json' },
-  cloud: { label: 'Clouds' },
+  mag:    { label: 'Solar wind field',  url: NOAA + '/json/rtsw/rtsw_mag_1m.json' },
+  wind:   { label: 'Solar wind plasma', url: NOAA + '/json/rtsw/rtsw_wind_1m.json' },
+  kp:     { label: 'Kp observed',       url: NOAA + '/products/noaa-planetary-k-index.json' },
+  kpf:    { label: 'Kp forecast',       url: NOAA + '/products/noaa-planetary-k-index-forecast.json' },
+  kp1:    { label: 'Kp now',            url: NOAA + '/json/planetary_k_index_1m.json' },
+  ova:    { label: 'Aurora chance',     url: NOAA + '/json/ovation_aurora_latest.json', every: 4.5 * MIN },
+  alerts: { label: 'NOAA alerts',       url: NOAA + '/products/alerts.json' },
+  cloud:  { label: 'Clouds' },
 };
+const CLOUD_MODELS = ['ecmwf_ifs025', 'icon_seamless', 'metno_seamless', 'gfs_seamless'];
 const LOCS = {
   cabin: { name: 'Cabin',     lat: 64.105, lon: -21.62 },
   rvk:   { name: 'Reykjavík', lat: 64.146, lon: -21.94 },
 };
-const MIN = 60e3, HOUR = 3600e3, KP_STEP = 3 * HOUR, REFRESH_MS = 60e3, STALE_MS = 15 * MIN;
+// Gauge scales. Calm is on the left and strong is on the right, so the Bz and cloud scales run backwards.
+const GAUGES = {
+  chance: { from: 0,   to: 100, look: 25,  go: 50 },
+  kp:     { from: 0,   to: 9,   look: 4,   go: 5 },
+  bz:     { from: 10,  to: -15, look: -2,  go: -5 },
+  bt:     { from: 0,   to: 25,  look: 10,  go: 20 },
+  v:      { from: 250, to: 900, look: 550, go: 700 },
+  cloud:  { from: 100, to: 0,   look: 80,  go: 50 },
+};
+const KEY = { loc: 'aurora.loc', alerts: 'aurora.alerts', lastGo: 'aurora.lastGo', lastLook: 'aurora.lastLook' };
+const GO_COOLDOWN = 60 * MIN, LOOK_COOLDOWN = 180 * MIN;
 const MINUS = '−';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const SVGNS = 'xmlns="http://www.w3.org/2000/svg"';
 
-const S = { data: {}, at: {}, err: {}, loc: readLoc(), busy: false, lastRun: 0 };
+const S = { data: {}, at: {}, err: {}, loc: readLoc(), busy: false, lastRun: 0, level: -1 };
 
 /* ---------- small helpers ---------- */
 
-function readLoc() {
-  try { const v = localStorage.getItem('aurora.loc'); return LOCS[v] ? v : 'cabin'; } catch { return 'cabin'; }
+function lsGet(k) {
+  try { return localStorage.getItem(k); } catch { return null; }
 }
-function saveLoc(v) {
-  try { localStorage.setItem('aurora.loc', v); } catch {}
+function lsSet(k, v) {
+  try { localStorage.setItem(k, v); } catch {}
+}
+function readLoc() {
+  const v = lsGet(KEY.loc);
+  return LOCS[v] ? v : 'cabin';
 }
 function cloudUrl(k) {
   const l = LOCS[k];
   return `https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}` +
-    '&hourly=cloud_cover&current=cloud_cover&timezone=GMT&forecast_days=2';
+    '&hourly=cloud_cover&current=cloud_cover&timezone=GMT&forecast_days=2&models=' + CLOUD_MODELS.join(',');
 }
 // NOAA and Open-Meteo send UTC times without a zone suffix.
 function parseUTC(s) {
@@ -216,6 +256,11 @@ function ago(ms) {
   if (s < 120) return s + ' s ago';
   if (s < 7200) return Math.round(s / 60) + ' min ago';
   return Math.round(s / 3600) + ' h ago';
+}
+function median(a) {
+  if (!a.length) return NaN;
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
 /* ---------- fetch and parse ---------- */
@@ -283,12 +328,71 @@ function parseKpf(data) {
   if (!rows.length) throw new Error('no forecast rows');
   return rows;
 }
+// Kp 1-minute estimate, oldest first. Keep the newest row that has a value.
+function parseKp1(data) {
+  if (!Array.isArray(data)) throw new Error('unexpected response');
+  let best = null;
+  for (const r of data) {
+    const t = parseUTC(r && r.time_tag), kp = num(r && r.estimated_kp);
+    if (fin(t) && fin(kp) && (!best || t > best.t)) best = { t, kp };
+  }
+  if (!best) throw new Error('no Kp rows');
+  return best;
+}
+// OVATION grid rows are [lon 0..359, lat -90..90, chance %]. Keep a compact lookup table.
+function parseOvation(d) {
+  const c = d && d.coordinates;
+  if (!Array.isArray(c)) throw new Error('unexpected response');
+  const grid = new Int16Array(360 * 181).fill(-1);
+  let n = 0;
+  for (const p of c) {
+    if (!Array.isArray(p)) continue;
+    const lon = Math.round(p[0]), lat = Math.round(p[1]), v = num(p[2]);
+    if (lon >= 0 && lon < 360 && lat >= -90 && lat <= 90 && fin(v)) { grid[lon * 181 + lat + 90] = v; n++; }
+  }
+  if (!n) throw new Error('no grid points');
+  return { grid, obsT: parseUTC(d['Observation Time']) };
+}
+function ovationAt(o, l) {
+  if (!o) return NaN;
+  const lon = Math.round((l.lon + 360) % 360) % 360, lat = Math.round(l.lat);
+  const v = o.grid[lon * 181 + lat + 90];
+  return v >= 0 ? v : NaN;
+}
+// Geomagnetic NOAA products only: K-index warnings and alerts (K04W..K09A) and storm watches (A20F..A90F).
+function parseAlerts(data) {
+  if (!Array.isArray(data)) throw new Error('unexpected response');
+  const out = [];
+  for (const a of data) {
+    const id = String((a && a.product_id) || '').trim(), msg = String((a && a.message) || '');
+    const t = parseUTC(a && a.issue_datetime);
+    if (!fin(t)) continue;
+    const m = /^K0([4-9])([WA])$/.exec(id);
+    if (m) {
+      const mk = /K-index of (\d)/i.exec(msg), k = mk ? Number(mk[1]) : Number(m[1]);
+      out.push({ t, kind: m[2], k, text: m[2] === 'W' ? `K${k} expected` : `K${k} reached` });
+    } else if (/^A[2-9]0F$/.test(id)) {
+      const g = /Category\s+G(\d)/i.exec(msg);
+      out.push({ t, kind: 'F', k: g ? Number(g[1]) + 4 : 5, text: (g ? 'G' + g[1] + ' ' : '') + 'storm watch' });
+    }
+  }
+  return out.sort((a, b) => b.t - a.t);
+}
+// Open-Meteo sends one hourly series per model (cloud_cover_<model>). Keep the median and the spread per hour.
 function parseCloud(d, loc) {
   const h = d && d.hourly;
-  if (!h || !Array.isArray(h.time) || !Array.isArray(h.cloud_cover)) throw new Error('unexpected response');
-  const hours = h.time.map((s, i) => ({ t: parseUTC(s), v: num(h.cloud_cover[i]) })).filter(x => fin(x.t) && fin(x.v));
+  if (!h || !Array.isArray(h.time)) throw new Error('unexpected response');
+  let keys = Object.keys(h).filter(k => k.startsWith('cloud_cover_') && Array.isArray(h[k]));
+  if (!keys.length && Array.isArray(h.cloud_cover)) keys = ['cloud_cover'];
+  if (!keys.length) throw new Error('no cloud series');
+  const hours = [];
+  h.time.forEach((s, i) => {
+    const t = parseUTC(s), vals = keys.map(k => num(h[k][i])).filter(fin);
+    if (fin(t) && vals.length) hours.push({ t, v: median(vals), lo: Math.min(...vals), hi: Math.max(...vals), n: vals.length });
+  });
+  if (!hours.length) throw new Error('no cloud values');
   const cur = d.current || {};
-  return { loc, now: num(cur.cloud_cover), nowT: parseUTC(cur.time), hours };
+  return { loc, now: num(cur.cloud_cover), hours };
 }
 
 function store(k, r) {
@@ -304,26 +408,30 @@ function store(k, r) {
 async function refresh() {
   if (S.busy) return;
   S.busy = true;
-  const loc = S.loc;
-  const jobs = {
-    mag:   () => getJSON(SRC.mag.url).then(d => parseSolar(d, ['bz_gsm', 'bt'])),
-    wind:  () => getJSON(SRC.wind.url).then(d => parseSolar(d, ['proton_speed', 'proton_density'])),
-    kp:    () => getJSON(SRC.kp.url).then(parseKp),
-    kpf:   () => getJSON(SRC.kpf.url).then(parseKpf),
-    cloud: () => getJSON(cloudUrl(loc)).then(d => parseCloud(d, loc)),
+  const loc = S.loc, now = Date.now();
+  const all = {
+    mag:    () => getJSON(SRC.mag.url).then(d => parseSolar(d, ['bz_gsm', 'bt'])),
+    wind:   () => getJSON(SRC.wind.url).then(d => parseSolar(d, ['proton_speed'])),
+    kp:     () => getJSON(SRC.kp.url).then(parseKp),
+    kpf:    () => getJSON(SRC.kpf.url).then(parseKpf),
+    kp1:    () => getJSON(SRC.kp1.url).then(parseKp1),
+    ova:    () => getJSON(SRC.ova.url).then(parseOvation),
+    alerts: () => getJSON(SRC.alerts.url).then(parseAlerts),
+    cloud:  () => getJSON(cloudUrl(loc)).then(d => parseCloud(d, loc)),
   };
-  const keys = Object.keys(jobs);
-  const res = await Promise.allSettled(keys.map(k => jobs[k]()));
+  const keys = Object.keys(all).filter(k => !SRC[k].every || !S.at[k] || now - S.at[k] >= SRC[k].every);
+  const res = await Promise.allSettled(keys.map(k => all[k]()));
   res.forEach((r, i) => store(keys[i], r));
   S.busy = false;
   S.lastRun = Date.now();
-  render();
+  const { d, lv } = render();
+  checkAlert(d, lv);
 }
 
 async function setLoc(k) {
   if (k === S.loc || !LOCS[k]) return;
   S.loc = k;
-  saveLoc(k);
+  lsSet(KEY.loc, k);
   render();
   const r = await Promise.allSettled([getJSON(cloudUrl(k)).then(d => parseCloud(d, k))]);
   if (k === S.loc) { store('cloud', r[0]); render(); }
@@ -345,7 +453,6 @@ function derive() {
   const bzRow = lastWhere(mag, r => fin(r.bz_gsm));
   const btRow = lastWhere(mag, r => fin(r.bt));
   const vRow = lastWhere(wind, r => fin(r.proton_speed));
-  const nRow = lastWhere(wind, r => fin(r.proton_density));
   let bz15 = NaN;
   if (bzRow) {
     const w = mag.filter(r => r.t > bzRow.t - 15 * MIN && fin(r.bz_gsm));
@@ -353,56 +460,71 @@ function derive() {
   }
   const series = kpSeries(now);
   const kpRow = lastWhere(series, r => r.kind !== 'predicted' && r.t <= now);
+  // The 1-minute estimate is "Kp now" when it is newer than the 3-hour value.
+  const k1 = S.data.kp1;
+  const kp = k1 && (!kpRow || k1.t > kpRow.t) ? k1.kp : kpRow ? kpRow.kp : NaN;
   const c = S.data.cloud && S.data.cloud.loc === S.loc ? S.data.cloud : null;
   let cloud = NaN;
   if (c) {
-    cloud = c.now;
-    if (!fin(cloud)) { const h = c.hours.find(h => h.t <= now && now < h.t + HOUR); cloud = h ? h.v : NaN; }
+    const h = c.hours.find(h => h.t <= now && now < h.t + HOUR);
+    cloud = h ? h.v : c.now;
   }
+  const ova = S.data.ova;
+  const alerts = (S.data.alerts || []).filter(a => a.t <= now + 5 * MIN);
+  const RANK = { A: 3, W: 2, F: 1 };
+  const banner = alerts.filter(a => now - a.t <= 12 * HOUR)
+    .sort((a, b) => RANK[b.kind] - RANK[a.kind] || b.k - a.k || b.t - a.t)[0] || null;
+  const noaaK = alerts.find(a => a.kind !== 'F' && a.k >= 4 && now - a.t <= 3 * HOUR) || null;
   return {
-    now, mag, wind, series, c, cloud, bz15, bzRow, btRow, vRow, nRow, kpRow,
+    now, mag, series, c, cloud, bz15, bzRow, vRow, kp, banner, noaaK,
     bz: bzRow ? bzRow.bz_gsm : NaN, bt: btRow ? btRow.bt : NaN,
-    v: vRow ? vRow.proton_speed : NaN, n: nRow ? nRow.proton_density : NaN,
-    kp: kpRow ? kpRow.kp : NaN,
+    v: vRow ? vRow.proton_speed : NaN,
+    chance: ovationAt(ova, LOCS[S.loc]), ovaT: ova ? ova.obsT : NaN,
   };
 }
 
-const TITLES = { covered: 'Sky covered', go: 'Go outside', look: 'Worth a look', quiet: 'Quiet', none: 'No data', loading: 'Loading…' };
-
-function verdict(d) {
-  const place = LOCS[S.loc].name;
+// Space-weather level from the verdict rules: "go" if Bz15 <= -5, "look" if any other driver is met.
+function levels(d) {
   const met = {
     bz15: fin(d.bz15) && d.bz15 <= -2,
     v: fin(d.v) && d.v >= 550,
     bt: fin(d.bt) && d.bt >= 10,
     kp: fin(d.kp) && d.kp >= 4,
+    chance: fin(d.chance) && d.chance >= 25,
   };
   let space = 'none';
   if (fin(d.bz15) && d.bz15 <= -5) space = 'go';
-  else if (met.bz15 || met.v || met.bt || met.kp) space = 'look';
-  else if (fin(d.bz15) || fin(d.v) || fin(d.bt) || fin(d.kp)) space = 'quiet';
+  else if (Object.values(met).some(Boolean)) space = 'look';
+  else if ([d.bz15, d.v, d.bt, d.kp, d.chance].some(fin)) space = 'quiet';
+  return { met, space };
+}
+
+const TITLES = { covered: 'Sky covered', go: 'Go outside', look: 'Worth a look', quiet: 'Quiet', none: 'No data', loading: 'Loading…' };
+
+function label(k, d) {
+  switch (k) {
+    case 'bz15': return 'Bz avg ' + signed(d.bz15);
+    case 'v': return 'speed ' + Math.round(d.v);
+    case 'bt': return 'Bt ' + fixed(d.bt);
+    case 'kp': return 'Kp ' + fixed(d.kp);
+    case 'chance': return 'chance ' + Math.round(d.chance) + '%';
+    case 'cloud': return 'cloud ' + Math.round(d.cloud) + '%';
+  }
+  return '';
+}
+
+function verdict(d, lv) {
   const covered = fin(d.cloud) && d.cloud >= 80;
-  if (!S.lastRun && space === 'none' && !covered) return { v: 'none', title: TITLES.loading, why: 'Fetching solar wind, Kp and cloud data.' };
-  const v = covered ? 'covered' : space;
-  const hi = v === 'covered' ? { cloud: 1 } : v === 'go' ? { bz15: 1 } : v === 'look' ? met : {};
-  const items = [
-    ['bz15', `Bz avg ${signed(d.bz15)} nT`, fin(d.bz15)],
-    ['v', `speed ${fin(d.v) ? Math.round(d.v) : '–'} km/s`, fin(d.v)],
-    ['bt', `Bt ${fixed(d.bt)} nT`, fin(d.bt)],
-    ['kp', `Kp ${fixed(d.kp)}`, fin(d.kp)],
-    ['cloud', `cloud ${Math.round(d.cloud)}% at ${place}`, fin(d.cloud)],
-  ];
-  const nums = items.filter(x => x[2]).map(([k, t]) => (hi[k] ? `<b>${esc(t)}</b>` : esc(t))).join(' · ');
-  const lead = {
-    covered: space === 'go' || space === 'look'
-      ? `Clouds block the view, but space weather says “${TITLES[space]}”.`
-      : 'Clouds block the view.',
-    go: 'Bz is strongly south.',
-    look: 'Conditions are building.',
-    quiet: 'No strong driver now.',
-    none: 'No solar wind or Kp data yet.',
-  }[v];
-  return { v, title: TITLES[v], why: esc(lead) + (nums ? ' ' + nums : '') };
+  if (!S.lastRun && lv.space === 'none' && !covered) return { v: 'none', title: TITLES.loading, why: '' };
+  const v = covered ? 'covered' : lv.space;
+  const trig = lv.space === 'go' ? ['bz15'] : lv.space === 'look' ? Object.keys(lv.met).filter(k => lv.met[k]) : [];
+  let keys = ['bz15', 'kp', 'cloud'], bold = [];
+  if (v === 'covered') { keys = ['cloud', ...trig]; bold = ['cloud']; }
+  else if (v === 'go' || v === 'look') { keys = [...trig, 'cloud']; bold = trig; }
+  const val = { bz15: d.bz15, v: d.v, bt: d.bt, kp: d.kp, chance: d.chance, cloud: d.cloud };
+  const why = keys.filter(k => fin(val[k]))
+    .map(k => (bold.includes(k) ? `<b>${esc(label(k, d))}</b>` : esc(label(k, d)))).join(' · ');
+  return { v, title: TITLES[v], why };
 }
 
 /* ---------- viewing checklist ---------- */
@@ -443,9 +565,8 @@ function renderChecks(d) {
     setCheck('ck-dark', alt < -6 ? 'some' : 'off', fin(start) ? 'from ' + hhmm(start) : 'not today');
   }
   setCheck('ck-clear', !fin(d.cloud) ? 'off' : d.cloud < 50 ? 'good' : d.cloud < 80 ? 'some' : 'off',
-    fin(d.cloud) ? Math.round(d.cloud) + '% now' : '–');
-  setCheck('ck-bz', !fin(d.bz15) ? 'off' : d.bz15 <= -5 ? 'good' : d.bz15 <= -2 ? 'some' : 'off',
-    fin(d.bz15) ? 'avg ' + signed(d.bz15) : '–');
+    fin(d.cloud) ? Math.round(d.cloud) + '%' : '–');
+  setCheck('ck-bz', !fin(d.bz15) ? 'off' : d.bz15 <= -5 ? 'good' : d.bz15 <= -2 ? 'some' : 'off', signed(d.bz15));
   const h = new Date(d.now).getUTCHours();
   if (h >= 22 || h < 2) {
     setCheck('ck-late', 'good', 'now');
@@ -455,15 +576,108 @@ function renderChecks(d) {
   }
 }
 
+/* ---------- browser alerts ---------- */
+
+function alertsOn() {
+  return lsGet(KEY.alerts) === '1' && 'Notification' in window && Notification.permission === 'granted';
+}
+// Returns a short reason when this browser cannot show notifications, or '' when it can.
+function alertBlocker() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (!('Notification' in window)) return ios && !standalone ? 'Add to Home Screen first' : 'No alerts here';
+  if (!window.isSecureContext) return 'No alerts here';
+  return '';
+}
+function renderBell(msg) {
+  const b = document.getElementById('bell'), on = alertsOn();
+  b.dataset.s = on ? 'on' : msg ? 'na' : 'off';
+  b.setAttribute('aria-pressed', String(on));
+  b.querySelector('span').textContent = on ? 'Alerts on' : msg || 'Alert me';
+}
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  return navigator.serviceWorker.register('sw.js').catch(e => {
+    console.warn('aurora: service worker failed:', e && e.message);
+    return null;
+  });
+}
+// Android Chrome needs the service worker path; new Notification() throws there.
+async function notify(title, body) {
+  const opts = { body, tag: 'aurora', renotify: true };
+  if ('serviceWorker' in navigator) {
+    try {
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 4000, null))]);
+      if (reg && reg.showNotification) { await reg.showNotification(title, opts); return; }
+    } catch (e) {
+      console.warn('aurora: service worker notification failed:', e && e.message);
+    }
+  }
+  try { new Notification(title, opts); } catch (e) { console.warn('aurora: notification failed:', e && e.message); }
+}
+async function toggleAlerts() {
+  if (alertsOn()) { lsSet(KEY.alerts, '0'); renderBell(); return; }
+  const blocker = alertBlocker();
+  if (blocker) { renderBell(blocker); return; }
+  let perm = Notification.permission;
+  if (perm === 'default') {
+    // Old Safari takes a callback; newer browsers return a promise.
+    perm = await new Promise(res => {
+      try {
+        const p = Notification.requestPermission(res);
+        if (p && p.then) p.then(res, () => res('denied'));
+      } catch { res('denied'); }
+    });
+  }
+  if (perm !== 'granted') { renderBell('Blocked in browser'); return; }
+  lsSet(KEY.alerts, '1');
+  renderBell();
+  await registerSW();
+  notify('Aurora alerts on', 'You will get a ping when it is worth a look.');
+}
+// 2 = go, 1 = look, 0 = nothing. Only counts while it is dark and the sky is not covered.
+function alertLevel(d, lv) {
+  const l = LOCS[S.loc];
+  if (sunAlt(d.now, l.lat, l.lon) >= DARK_ALT || (fin(d.cloud) && d.cloud >= 80)) return 0;
+  if (lv.space === 'go') return 2;
+  return lv.space === 'look' || d.noaaK ? 1 : 0;
+}
+function checkAlert(d, lv) {
+  const level = alertLevel(d, lv), rose = level > Math.max(S.level, 0);
+  S.level = level;
+  if (!rose || !alertsOn()) return;
+  const now = Date.now(), lastGo = Number(lsGet(KEY.lastGo)) || 0, lastLook = Number(lsGet(KEY.lastLook)) || 0;
+  if (level === 2 ? now - lastGo < GO_COOLDOWN : now - lastLook < LOOK_COOLDOWN) return;
+  if (level === 2) lsSet(KEY.lastGo, String(now));
+  lsSet(KEY.lastLook, String(now)); // A go alert also counts as a look alert.
+  const body = [
+    fin(d.bz15) && 'Bz ' + signed(d.bz15),
+    fin(d.kp) && 'Kp ' + fixed(d.kp),
+    fin(d.chance) && Math.round(d.chance) + '% chance',
+    fin(d.cloud) && 'cloud ' + Math.round(d.cloud) + '%',
+    d.noaaK && 'NOAA ' + d.noaaK.text,
+  ].filter(Boolean).join(' · ');
+  notify(level === 2 ? 'Aurora: go outside' : 'Aurora: worth a look', body);
+}
+
 /* ---------- rendering ---------- */
 
-function setReadout(id, value, cls, sub, stale) {
+function gauge(g, v) {
+  const f = x => Math.min(1, Math.max(0, (x - g.from) / (g.to - g.from))) * 100;
+  const a = f(g.look), b = f(g.go);
+  return `<div class="t"><i class="za" style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%"></i>` +
+    `<i class="zg" style="left:${b.toFixed(1)}%;right:0"></i></div>` +
+    (fin(v) ? `<b style="left:${f(v).toFixed(1)}%"></b>` : '');
+}
+
+function setReadout(id, value, o) {
   const el = document.getElementById(id);
   const span = el.querySelector('.v span');
   span.textContent = value;
-  span.className = cls || '';
-  el.querySelector('.s').textContent = sub || '';
-  el.classList.toggle('stale', !!stale);
+  span.className = o.cls || '';
+  el.querySelector('.k span').textContent = o.note || '';
+  el.querySelector('.g').innerHTML = gauge(GAUGES[o.g], o.gv);
+  el.classList.toggle('stale', !!o.stale);
 }
 
 function chartWidth(el) {
@@ -475,10 +689,10 @@ function bzChart(el, mag) {
   const start = lastT - 179 * MIN;
   const rows = fin(lastT) ? mag.filter(r => r.t >= start) : [];
   if (!rows.length) { el.innerHTML = `<div class="empty">${S.err.mag ? 'Solar wind data unavailable' : 'Loading…'}</div>`; return; }
-  const W = chartWidth(el), H = 190, P = { l: 30, r: 6, t: 8, b: 20 };
+  const W = chartWidth(el), H = 170, P = { l: 30, r: 6, t: 8, b: 20 };
   const pw = W - P.l - P.r, ph = H - P.t - P.b;
-  const bzs = rows.map(r => r.bz_gsm).filter(fin), nbts = rows.map(r => -r.bt).filter(fin);
-  const lo = Math.min(0, ...bzs, ...nbts), hi = Math.max(0, ...bzs);
+  const bzs = rows.map(r => r.bz_gsm).filter(fin);
+  const lo = Math.min(0, ...bzs), hi = Math.max(0, ...bzs);
   const yMin = Math.min(-10, Math.floor(lo / 5) * 5), yMax = Math.max(5, Math.ceil(hi / 5) * 5);
   const bw = pw / 180;
   const x = t => P.l + ((t - start) / (180 * MIN)) * pw;
@@ -508,21 +722,7 @@ function bzChart(el, mag) {
   // -5 nT guide.
   s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(-5)}" y2="${y(-5)}" stroke="var(--red)" stroke-opacity=".5" stroke-dasharray="2 3"/>`;
   s += `<text class="ax" x="${P.l - 5}" y="${y(-5) + 3.5}" text-anchor="end">${MINUS}5</text>`;
-  // -Bt line, broken across gaps.
-  let path = '', prev = -Infinity;
-  for (const r of rows) {
-    if (!fin(r.bt)) { prev = -Infinity; continue; }
-    path += (r.t - prev > MIN ? 'M' : 'L') + (x(r.t) + bw / 2).toFixed(1) + ' ' + y(-r.bt).toFixed(1);
-    prev = r.t;
-  }
-  s += `<path d="${path}" fill="none" stroke="var(--bt)" stroke-width="1.4" stroke-dasharray="4 3" stroke-opacity=".85"/>`;
   s += '</svg>';
-  s += '<div class="legend">' +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><rect y="1" width="16" height="8" fill="var(--red)"/></svg>Bz south</span>` +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><rect y="1" width="16" height="8" fill="var(--pos)"/></svg>Bz north</span>` +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><line x1="0" x2="16" y1="5" y2="5" stroke="var(--bt)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>${MINUS}Bt</span>` +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><line x1="0" x2="16" y1="5" y2="5" stroke="var(--red)" stroke-opacity=".7" stroke-dasharray="2 3"/></svg>${MINUS}5 nT</span>` +
-    '</div>';
   el.innerHTML = s;
 }
 
@@ -541,15 +741,23 @@ function cloudChart(el, c, now) {
     s += `<text class="ax" x="${P.l - 5}" y="${y(v) + 3.5}" text-anchor="end">${v}%</text>`;
   }
   s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(80)}" y2="${y(80)}" stroke="var(--cloud)" stroke-opacity=".3" stroke-dasharray="1 3"/>`;
-  const showVal = bw >= 24, labelEvery = bw >= 24 ? 1 : 2;
+  const showVal = bw >= 24, labelEvery = bw >= 24 ? 1 : 2, spread = hrs.some(h => h.n > 1);
   hrs.forEach((h, i) => {
-    const bx = P.l + i * bw + bw * 0.14, w = bw * 0.72, yy = y(h.v);
+    const cx = P.l + i * bw + bw / 2, w = bw * 0.72, bx = cx - w / 2, yy = y(h.v);
     const op = (0.35 + 0.65 * (h.v / 100)).toFixed(2);
     s += `<rect x="${bx.toFixed(2)}" width="${w.toFixed(2)}" y="${yy.toFixed(2)}" height="${Math.max(1, y(0) - yy).toFixed(2)}" rx="2" fill="var(--cloud)" fill-opacity="${op}"/>`;
-    if (showVal) s += `<text class="ax" x="${(bx + w / 2).toFixed(2)}" y="${(yy - 4).toFixed(2)}" text-anchor="middle">${Math.round(h.v)}</text>`;
-    if (i % labelEvery === 0) s += `<text class="ax" x="${(bx + w / 2).toFixed(2)}" y="${H - 5}" text-anchor="middle">${pad(new Date(h.t).getUTCHours())}</text>`;
+    // Thin min-max whisker: how much the weather models disagree.
+    if (h.n > 1 && h.hi - h.lo >= 1) {
+      const cap = Math.min(6, w * 0.4), yt = y(h.hi).toFixed(2), yb = y(h.lo).toFixed(2);
+      s += `<path d="M${cx.toFixed(2)} ${yt}V${yb}M${(cx - cap / 2).toFixed(2)} ${yt}h${cap.toFixed(2)}M${(cx - cap / 2).toFixed(2)} ${yb}h${cap.toFixed(2)}" stroke="var(--text)" stroke-opacity=".55" stroke-width="1.2" fill="none"/>`;
+    }
+    if (showVal) s += `<text class="ax" x="${cx.toFixed(2)}" y="${(y(Math.max(h.v, h.hi)) - 4).toFixed(2)}" text-anchor="middle">${Math.round(h.v)}</text>`;
+    if (i % labelEvery === 0) s += `<text class="ax" x="${cx.toFixed(2)}" y="${H - 5}" text-anchor="middle">${pad(new Date(h.t).getUTCHours())}</text>`;
   });
   s += '</svg>';
+  if (spread) {
+    s += `<div class="legend"><span><svg ${SVGNS} viewBox="0 0 16 10"><path d="M8 1V9M5 1h6M5 9h6" stroke="var(--text)" stroke-opacity=".7" stroke-width="1.2" fill="none"/></svg>model range</span></div>`;
+  }
   el.innerHTML = s;
 }
 
@@ -561,7 +769,7 @@ function kpChart(el, series, now) {
   if (!series.length) { el.innerHTML = `<div class="empty">${S.err.kp && S.err.kpf ? 'Kp data unavailable' : 'Loading…'}</div>`; return; }
   const t0 = series[0].t, t1 = series[series.length - 1].t;
   const n = Math.round((t1 - t0) / KP_STEP) + 1;
-  const W = chartWidth(el), H = 170, P = { l: 22, r: 6, t: 8, b: 20 };
+  const W = chartWidth(el), H = 160, P = { l: 22, r: 6, t: 8, b: 20 };
   const pw = W - P.l - P.r, ph = H - P.t - P.b;
   const maxKp = Math.max(...series.map(r => r.kp));
   const yMax = Math.min(9, Math.max(6, Math.ceil(maxKp) + 1));
@@ -605,11 +813,6 @@ function kpChart(el, series, now) {
     s += `<text class="ax" x="${xn + 3}" y="${P.t + 9}" fill="var(--text)">now</text>`;
   }
   s += '</svg>';
-  s += '<div class="legend">' +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><rect y="1" width="16" height="8" fill="var(--green)"/></svg>observed</span>` +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><defs><pattern id="lg-st" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)"><rect width="1.8" height="4" fill="var(--green)"/></pattern></defs><rect y="1" width="16" height="8" fill="url(#lg-st)" stroke="var(--green)" stroke-opacity=".55"/></svg>estimate / forecast</span>` +
-    `<span><svg ${SVGNS} viewBox="0 0 16 10"><line x1="0" x2="16" y1="5" y2="5" stroke="var(--amber)" stroke-opacity=".7" stroke-dasharray="1 3"/></svg>Kp 4</span>` +
-    '</div>';
   el.innerHTML = s;
 }
 
@@ -629,32 +832,37 @@ function tick() {
 }
 
 function render() {
-  const d = derive();
-  const vd = verdict(d);
-  const vEl = document.getElementById('verdict');
-  vEl.dataset.v = vd.v;
+  const d = derive(), lv = levels(d);
+  const vd = verdict(d, lv);
+  document.getElementById('verdict').dataset.v = vd.v;
   document.getElementById('v-title').textContent = vd.title;
   document.getElementById('v-why').innerHTML = vd.why;
   document.title = (vd.v === 'none' ? '' : vd.title + ' · ') + 'Aurora Monitor';
 
+  const ban = document.getElementById('banner');
+  ban.hidden = !d.banner;
+  ban.textContent = d.banner ? `NOAA: ${d.banner.text} · ${ago(d.now - d.banner.t)}` : '';
+
   const magStale = d.bzRow && d.now - d.bzRow.t > STALE_MS;
   const windStale = d.vRow && d.now - d.vRow.t > STALE_MS;
-  setReadout('ro-bz', signed(d.bz), fin(d.bz) && d.bz < 0 ? 'neg' : '', fin(d.bz15) ? `15-min avg ${signed(d.bz15)}` : '', magStale);
-  setReadout('ro-bt', fixed(d.bt), '', 'field strength', magStale);
-  setReadout('ro-v', fin(d.v) ? String(Math.round(d.v)) : '–', '', d.vRow && d.bzRow && Math.abs(d.vRow.t - d.bzRow.t) >= 5 * MIN ? 'at ' + hhmm(d.vRow.t) + ' UTC' : 'solar wind', windStale);
-  setReadout('ro-n', fixed(d.n), '', 'particles', windStale);
+  const vLag = d.vRow && d.bzRow && Math.abs(d.vRow.t - d.bzRow.t) >= 5 * MIN;
+  setReadout('ro-chance', fin(d.chance) ? String(Math.round(d.chance)) : '–', { g: 'chance', gv: d.chance, stale: d.now - d.ovaT > 30 * MIN });
+  setReadout('ro-kp', fixed(d.kp), { g: 'kp', gv: d.kp });
+  setReadout('ro-bz', signed(d.bz15), { cls: fin(d.bz15) && d.bz15 < 0 ? 'neg' : '', note: fin(d.bz) ? 'now ' + signed(d.bz) : '', g: 'bz', gv: d.bz15, stale: magStale });
+  setReadout('ro-bt', fixed(d.bt), { g: 'bt', gv: d.bt, stale: magStale });
+  setReadout('ro-v', fin(d.v) ? String(Math.round(d.v)) : '–', { note: vLag ? 'at ' + hhmm(d.vRow.t) : '', g: 'v', gv: d.v, stale: windStale });
+  setReadout('ro-cloud', fin(d.cloud) ? String(Math.round(d.cloud)) : '–', { g: 'cloud', gv: d.cloud });
 
   const read = document.getElementById('m-read');
   if (d.bzRow) {
     const age = d.now - d.bzRow.t;
-    read.innerHTML = `Satellite ${hhmm(d.bzRow.t)} UTC · ${esc(d.bzRow.src || '')}` +
+    read.innerHTML = `Satellite ${hhmm(d.bzRow.t)} UTC · hits Earth in ~30–60 min` +
       (age > STALE_MS ? ` <span class="warn">(${Math.round(age / MIN)} min old)</span>` : '');
   } else {
-    read.textContent = 'Satellite reading –';
+    read.textContent = 'Satellite –';
   }
   tick();
 
-  document.getElementById('cl-note').textContent = LOCS[S.loc].name + (fin(d.cloud) ? ` · now ${Math.round(d.cloud)}%` : '');
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.loc === S.loc)));
 
   bzChart(document.getElementById('c-bz'), d.mag);
@@ -662,11 +870,13 @@ function render() {
   kpChart(document.getElementById('c-kp'), d.series, d.now);
   renderChecks(d);
   renderSources();
+  return { d, lv };
 }
 
 /* ---------- wiring ---------- */
 
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setLoc(b.dataset.loc)));
+document.getElementById('bell').addEventListener('click', toggleAlerts);
 
 let resizeRaf = 0, lastW = 0;
 window.addEventListener('resize', () => {
@@ -680,9 +890,12 @@ window.addEventListener('resize', () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && Date.now() - S.lastRun >= REFRESH_MS) refresh();
 });
-setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
+// Hidden tabs only refresh when alerts are on, so a background tab can still notify.
+setInterval(() => { if (!document.hidden || alertsOn()) refresh(); }, REFRESH_MS);
 setInterval(tick, 1000);
 
+renderBell();
+if (alertsOn()) registerSW();
 lastW = document.querySelector('main').clientWidth;
 render();
 refresh();
