@@ -51,9 +51,26 @@ h2 span{text-transform:none;letter-spacing:0;font-weight:500;color:var(--faint);
 .legend{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 4px 2px}
 .legend svg{display:inline-block;width:16px;height:10px;margin-right:5px;vertical-align:-1px}
 .empty{color:var(--faint);font-size:13px;padding:28px 8px;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.checks li{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:12px}
+.checks i{width:24px;height:24px;border-radius:50%;border:2px solid var(--faint);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;color:var(--bg)}
+.checks li[data-s="good"] i{background:var(--green);border-color:var(--green)}
+.checks li[data-s="good"] i::after{content:"\2713"}
+.checks li[data-s="some"] i{background:var(--amber);border-color:var(--amber)}
+.checks b{display:block;font-size:17px;font-weight:650}
+.checks span{display:block;font-size:14px;color:var(--muted)}
+.checks em{font-style:normal;font-size:15px;font-weight:600;text-align:right;white-space:nowrap}
+.checks li[data-s="off"] em{color:var(--muted)}
+.tips{list-style:none;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:6px;font-size:15px;color:#c3cddf}
+.tips li{padding-left:16px;position:relative}
+.tips li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--green)}
+.guide dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;margin:0;font-size:15px}
+.guide dt{font-weight:650}
+.guide dd{margin:0;color:#c3cddf}
+.guide p{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:#c3cddf}
 footer{margin-top:28px;font-size:12px;color:var(--faint);line-height:1.6}
 footer .src{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:6px}
-footer .ok{color:var(--muted)}
 footer .bad{color:var(--red)}
 footer a{color:var(--muted)}
 </style>
@@ -96,8 +113,37 @@ footer a{color:var(--muted)}
     <div class="chart" id="c-kp"><div class="empty">Loading…</div></div>
   </section>
 
+  <section class="guide">
+    <h2>When you'll see it</h2>
+    <div class="card">
+      <ul class="checks">
+        <li id="ck-dark" data-s="off"><i></i><div><b>Dark sky</b><span>Sun well below the horizon</span></div><em>–</em></li>
+        <li id="ck-clear" data-s="off"><i></i><div><b>Clear sky</b><span>Less than half cloud</span></div><em>–</em></li>
+        <li id="ck-bz" data-s="off"><i></i><div><b>Bz in the red</b><span>Below zero, the lower the better</span></div><em>–</em></li>
+        <li id="ck-late" data-s="off"><i></i><div><b>Late evening</b><span>Often best 22:00–02:00</span></div><em>–</em></li>
+      </ul>
+      <ul class="tips">
+        <li>Face north and look up.</li>
+        <li>Get away from lights. The cabin beats Reykjavík.</li>
+        <li>Give your eyes 15 minutes in the dark.</li>
+        <li>Faint aurora looks grey. Your phone camera shows the green.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="guide">
+    <h2>Reading the numbers</h2>
+    <div class="card"><dl>
+      <dt>Bz</dt><dd>Red is good. −5 or lower is strong.</dd>
+      <dt>Speed</dt><dd>Faster hits harder. 550+ is fast.</dd>
+      <dt>Bt</dt><dd>Field strength. 10+ is strong.</dd>
+      <dt>Kp</dt><dd>Activity from 0 to 9. 4+ is strong, but 2–3 can show in Iceland.</dd>
+      <dt>Density</dt><dd>Particles in the wind. Matters least.</dd>
+    </dl>
+    <p>The satellite sees the wind 30–60 minutes before it hits Earth. Times are Iceland time (UTC).</p></div>
+  </section>
+
   <footer>
-    <div>Go outside: 15-min mean Bz ≤ −5 nT. Worth a look: Bz15 ≤ −2, speed ≥ 550 km/s, Bt ≥ 10 nT or Kp ≥ 4. Sky covered: cloud ≥ 80%. All times UTC. Refreshes every 60 s.</div>
     <div>Data: <a href="https://www.swpc.noaa.gov/products/real-time-solar-wind" rel="noopener">NOAA SWPC</a> real-time solar wind and Kp, <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> clouds.</div>
     <div class="src" id="src"></div>
   </footer>
@@ -340,7 +386,7 @@ function verdict(d) {
   const v = covered ? 'covered' : space;
   const hi = v === 'covered' ? { cloud: 1 } : v === 'go' ? { bz15: 1 } : v === 'look' ? met : {};
   const items = [
-    ['bz15', `Bz15 ${signed(d.bz15)} nT`, fin(d.bz15)],
+    ['bz15', `Bz avg ${signed(d.bz15)} nT`, fin(d.bz15)],
     ['v', `speed ${fin(d.v) ? Math.round(d.v) : '–'} km/s`, fin(d.v)],
     ['bt', `Bt ${fixed(d.bt)} nT`, fin(d.bt)],
     ['kp', `Kp ${fixed(d.kp)}`, fin(d.kp)],
@@ -357,6 +403,56 @@ function verdict(d) {
     none: 'No solar wind or Kp data yet.',
   }[v];
   return { v, title: TITLES[v], why: esc(lead) + (nums ? ' ' + nums : '') };
+}
+
+/* ---------- viewing checklist ---------- */
+
+const RAD = Math.PI / 180, DARK_ALT = -12;
+
+// Low-precision solar altitude in degrees (good to about 0.1 degree).
+function sunAlt(t, lat, lon) {
+  const d = (t - 946728000000) / 864e5;
+  const g = (357.529 + 0.98560028 * d) * RAD;
+  const L = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * RAD;
+  const e = (23.439 - 0.00000036 * d) * RAD;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const ha = (18.697374558 + 24.06570982441908 * d) * 15 * RAD + lon * RAD - ra;
+  return Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(ha)) / RAD;
+}
+// First time in the next 24 h when the sky becomes dark (wantDark) or light.
+function nextDarkChange(t, l, wantDark) {
+  for (let s = t; s < t + 24 * HOUR; s += 5 * MIN) if ((sunAlt(s, l.lat, l.lon) < DARK_ALT) === wantDark) return s;
+  return NaN;
+}
+function duration(mins) {
+  return mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h' + (mins % 60 ? ' ' + (mins % 60) + ' min' : '');
+}
+function setCheck(id, state, value) {
+  const li = document.getElementById(id);
+  li.dataset.s = state;
+  li.querySelector('em').textContent = value;
+}
+function renderChecks(d) {
+  const l = LOCS[S.loc], alt = sunAlt(d.now, l.lat, l.lon);
+  if (alt < DARK_ALT) {
+    const end = nextDarkChange(d.now, l, false);
+    setCheck('ck-dark', 'good', fin(end) ? 'until ' + hhmm(end) : 'all day');
+  } else {
+    const start = nextDarkChange(d.now, l, true);
+    setCheck('ck-dark', alt < -6 ? 'some' : 'off', fin(start) ? 'from ' + hhmm(start) : 'not today');
+  }
+  setCheck('ck-clear', !fin(d.cloud) ? 'off' : d.cloud < 50 ? 'good' : d.cloud < 80 ? 'some' : 'off',
+    fin(d.cloud) ? Math.round(d.cloud) + '% now' : '–');
+  setCheck('ck-bz', !fin(d.bz15) ? 'off' : d.bz15 <= -5 ? 'good' : d.bz15 <= -2 ? 'some' : 'off',
+    fin(d.bz15) ? 'avg ' + signed(d.bz15) : '–');
+  const h = new Date(d.now).getUTCHours();
+  if (h >= 22 || h < 2) {
+    setCheck('ck-late', 'good', 'now');
+  } else {
+    const mins = Math.round((Math.floor(d.now / 864e5) * 864e5 + 22 * HOUR - d.now) / MIN);
+    setCheck('ck-late', 'off', mins <= 12 * 60 ? 'in ' + duration(mins) : 'from 22:00');
+  }
 }
 
 /* ---------- rendering ---------- */
@@ -517,13 +613,11 @@ function kpChart(el, series, now) {
   el.innerHTML = s;
 }
 
+// Only failures are listed; a healthy page shows nothing here.
 function renderSources() {
-  const parts = Object.keys(SRC).map(k => {
-    if (S.err[k]) {
-      const old = S.at[k] ? `, showing data from ${ago(Date.now() - S.at[k])}` : '';
-      return `<span class="bad">✕ ${esc(SRC[k].label)}: ${esc(S.err[k])}${old}</span>`;
-    }
-    return S.at[k] ? `<span class="ok">✓ ${esc(SRC[k].label)}</span>` : `<span>… ${esc(SRC[k].label)}</span>`;
+  const parts = Object.keys(SRC).filter(k => S.err[k]).map(k => {
+    const old = S.at[k] ? `, showing data from ${ago(Date.now() - S.at[k])}` : '';
+    return `<span class="bad">✕ ${esc(SRC[k].label)}: ${esc(S.err[k])}${old}</span>`;
   });
   document.getElementById('src').innerHTML = parts.join('');
 }
@@ -545,10 +639,10 @@ function render() {
 
   const magStale = d.bzRow && d.now - d.bzRow.t > STALE_MS;
   const windStale = d.vRow && d.now - d.vRow.t > STALE_MS;
-  setReadout('ro-bz', signed(d.bz), fin(d.bz) && d.bz < 0 ? 'neg' : '', fin(d.bz15) ? `15-min mean ${signed(d.bz15)}` : '', magStale);
-  setReadout('ro-bt', fixed(d.bt), '', 'total field', magStale);
-  setReadout('ro-v', fin(d.v) ? String(Math.round(d.v)) : '–', '', d.vRow && d.bzRow && Math.abs(d.vRow.t - d.bzRow.t) >= 5 * MIN ? 'at ' + hhmm(d.vRow.t) + ' UTC' : 'proton', windStale);
-  setReadout('ro-n', fixed(d.n), '', 'proton', windStale);
+  setReadout('ro-bz', signed(d.bz), fin(d.bz) && d.bz < 0 ? 'neg' : '', fin(d.bz15) ? `15-min avg ${signed(d.bz15)}` : '', magStale);
+  setReadout('ro-bt', fixed(d.bt), '', 'field strength', magStale);
+  setReadout('ro-v', fin(d.v) ? String(Math.round(d.v)) : '–', '', d.vRow && d.bzRow && Math.abs(d.vRow.t - d.bzRow.t) >= 5 * MIN ? 'at ' + hhmm(d.vRow.t) + ' UTC' : 'solar wind', windStale);
+  setReadout('ro-n', fixed(d.n), '', 'particles', windStale);
 
   const read = document.getElementById('m-read');
   if (d.bzRow) {
@@ -566,6 +660,7 @@ function render() {
   bzChart(document.getElementById('c-bz'), d.mag);
   cloudChart(document.getElementById('c-cloud'), d.c, d.now);
   kpChart(document.getElementById('c-kp'), d.series, d.now);
+  renderChecks(d);
   renderSources();
 }
 
