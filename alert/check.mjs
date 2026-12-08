@@ -77,6 +77,13 @@ function kpRows(rows, field) {
   return out;
 }
 const parseKp = d => kpRows(table(d), 'kp');
+// Forecast rows keep their kind: observed, estimated or predicted.
+function parseKpf(d) {
+  const out = table(d).map(r => ({ t: parseUTC(r.time_tag), kp: num(r.kp), kind: String(r.observed ?? 'predicted').trim().toLowerCase() }))
+    .filter(r => fin(r.t) && fin(r.kp)).sort((a, b) => a.t - b.t);
+  if (!out.length) throw new Error('no Kp rows');
+  return out;
+}
 const parseKp1m = d => kpRows(table(d), 'estimated_kp').at(-1);
 function parseHp30(d) {
   if (!Array.isArray(d?.Hp30) || !Array.isArray(d?.datetime)) throw new Error('unexpected response');
@@ -136,9 +143,12 @@ function derive(D, now) {
   const btRow = fresh(lastWhere(mag, r => fin(r.bt)));
   const vRow = fresh(lastWhere(wind, r => fin(r.proton_speed)));
   const win = bzRow ? mag.filter(r => r.t > bzRow.t - 15 * MIN && fin(r.bz_gsm)) : [];
-  // Kp now: the larger of the 1-min estimate and Hp30, else the last 3-h Kp if its period ended under 3 h ago.
+  // Kp now: the largest of the current 3-hour block (observed or estimated), the 1-min estimate and Hp30.
+  // This matches the website, which shows the block and uses the larger value for the verdict.
   const kpNow = [D.kp1m, D.hp30].filter(r => r && now - r.t < KP_MAX_AGE).map(r => r.kp);
-  const k3 = D.kp?.at(-1);
+  const block = lastWhere([...(D.kp || []), ...(D.kpf || []).filter(r => r.kind !== 'predicted')].sort((a, b) => a.t - b.t),
+    r => r.t <= now && now - r.t < 6 * HOUR);
+  if (block) kpNow.push(block.kp);
   // Cloud: median over the Open-Meteo models per UTC hour. They include MET Norway, so api.met.no only fills hours they lack.
   const clouds = new Map();
   for (const src of [D.meteo, D.metno]) for (const h of src?.hours || []) {
@@ -154,7 +164,7 @@ function derive(D, now) {
     hour: new Date(now).getUTCHours(),
     bz15: win.length ? win.reduce((a, r) => a + r.bz_gsm, 0) / win.length : NaN,
     bt: btRow ? btRow.bt : NaN, speed: vRow ? vRow.proton_speed : NaN,
-    kpNow: kpNow.length ? Math.max(...kpNow) : k3 && now - k3.t < 6 * HOUR ? k3.kp : NaN,
+    kpNow: kpNow.length ? Math.max(...kpNow) : NaN,
     chance: D.ovation ? D.ovation.chance : NaN,
     kAlert: recent('K', 3 * HOUR), gWatch: recent('G', DAY),
     cloud: cloudVals.length ? median(cloudVals) : D.meteo ? D.meteo.now : NaN, cloudVals,
@@ -215,7 +225,7 @@ const SOURCES = {
   mag: [NOAA + '/json/rtsw/rtsw_mag_1m.json', d => parseSolar(d, ['bz_gsm', 'bt'])],
   wind: [NOAA + '/json/rtsw/rtsw_wind_1m.json', d => parseSolar(d, ['proton_speed', 'proton_density'])],
   kp: [NOAA + '/products/noaa-planetary-k-index.json', parseKp],
-  kpf: [NOAA + '/products/noaa-planetary-k-index-forecast.json', parseKp],
+  kpf: [NOAA + '/products/noaa-planetary-k-index-forecast.json', parseKpf],
   kp1m: [NOAA + '/json/planetary_k_index_1m.json', parseKp1m],
   hp30: [now => `https://kp.gfz.de/app/json/?start=${iso(now - 6 * HOUR)}&end=${iso(now)}&index=Hp30`, parseHp30],
   ovation: [NOAA + '/json/ovation_aurora_latest.json', d => ovationAt(d, CABIN)],
@@ -345,6 +355,8 @@ function selftest() {
   ok(derive({ meteo: { hours: [{ t: h0, v: [10, 20, 30] }] }, metno }, now).cloud === 20 && derive({ metno }, now).cloud === 95, 'met.no only fills gaps');
   ok(derive({ kp1m: { t: now - 5 * MIN, kp: 2 }, hp30: { t: now - 60 * MIN, kp: 4.33 } }, now).kpNow === 4.33, 'Kp now max');
   ok(derive({ kp1m: { t: now - 5 * MIN, kp: 2 }, hp30: { t: now - 3 * HOUR, kp: 5 } }, now).kpNow === 2, 'stale Hp30 ignored');
+  const kpf = parseKpf([{ time_tag: '2026-12-08T21:00:00', kp: 2, observed: 'estimated' }, { time_tag: '2026-12-09T00:00:00', kp: 5, observed: 'predicted' }]);
+  ok(kpf[0].kind === 'estimated' && derive({ kp1m: { t: now - MIN, kp: 0 }, kpf }, now).kpNow === 2, 'Kp now uses the current block, not a forecast');
   ok(Math.abs(sunAlt(Date.parse('2026-12-21T13:30:00Z'), 64.105, -21.62) - 2.4) < 1, 'sun altitude');
   console.log(bad ? `selftest: ${bad} failed` : 'selftest: all passed');
   process.exitCode = bad ? 1 : 0;

@@ -460,9 +460,12 @@ function derive() {
   }
   const series = kpSeries(now);
   const kpRow = lastWhere(series, r => r.kind !== 'predicted' && r.t <= now);
-  // The 1-minute estimate is "Kp now" when it is newer than the 3-hour value.
+  // The card shows the current 3-hour block (the number NOAA and other aurora apps show), with the
+  // 1-minute estimate beside it. The verdict uses the larger, so a fast rise still counts.
   const k1 = S.data.kp1;
-  const kp = k1 && (!kpRow || k1.t > kpRow.t) ? k1.kp : kpRow ? kpRow.kp : NaN;
+  const kp3 = kpRow ? kpRow.kp : NaN;
+  const kpLive = k1 && now - k1.t < 2 * HOUR ? k1.kp : NaN;
+  const kp = fin(kp3) || fin(kpLive) ? Math.max(...[kp3, kpLive].filter(fin)) : NaN;
   const c = S.data.cloud && S.data.cloud.loc === S.loc ? S.data.cloud : null;
   let cloud = NaN;
   if (c) {
@@ -476,7 +479,7 @@ function derive() {
     .sort((a, b) => RANK[b.kind] - RANK[a.kind] || b.k - a.k || b.t - a.t)[0] || null;
   const noaaK = alerts.find(a => a.kind !== 'F' && a.k >= 4 && now - a.t <= 3 * HOUR) || null;
   return {
-    now, mag, series, c, cloud, bz15, bzRow, vRow, kp, banner, noaaK,
+    now, mag, series, c, cloud, bz15, bzRow, vRow, kp, kp3, kpLive, banner, noaaK,
     bz: bzRow ? bzRow.bz_gsm : NaN, bt: btRow ? btRow.bt : NaN,
     v: vRow ? vRow.proton_speed : NaN,
     chance: ovationAt(ova, LOCS[S.loc]), ovaT: ova ? ova.obsT : NaN,
@@ -847,8 +850,10 @@ function render() {
   const windStale = d.vRow && d.now - d.vRow.t > STALE_MS;
   const vLag = d.vRow && d.bzRow && Math.abs(d.vRow.t - d.bzRow.t) >= 5 * MIN;
   setReadout('ro-chance', fin(d.chance) ? String(Math.round(d.chance)) : '–', { g: 'chance', gv: d.chance, stale: d.now - d.ovaT > 30 * MIN });
-  setReadout('ro-kp', fixed(d.kp), { g: 'kp', gv: d.kp });
-  setReadout('ro-bz', signed(d.bz15), { cls: fin(d.bz15) && d.bz15 < 0 ? 'neg' : '', note: fin(d.bz) ? 'now ' + signed(d.bz) : '', g: 'bz', gv: d.bz15, stale: magStale });
+  const kpShown = fin(d.kp3) ? d.kp3 : d.kpLive;
+  setReadout('ro-kp', fixed(kpShown), { note: fin(d.kp3) && fin(d.kpLive) ? 'now ' + fixed(d.kpLive) : '', g: 'kp', gv: kpShown });
+  // Red only when the shown, rounded value is below zero, so −0.04 does not show as a red 0.0.
+  setReadout('ro-bz', signed(d.bz15), { cls: fin(d.bz15) && Number(d.bz15.toFixed(1)) < 0 ? 'neg' : '', note: fin(d.bz) ? 'now ' + signed(d.bz) : '', g: 'bz', gv: d.bz15, stale: magStale });
   setReadout('ro-bt', fixed(d.bt), { g: 'bt', gv: d.bt, stale: magStale });
   setReadout('ro-v', fin(d.v) ? String(Math.round(d.v)) : '–', { note: vLag ? 'at ' + hhmm(d.vRow.t) : '', g: 'v', gv: d.v, stale: windStale });
   setReadout('ro-cloud', fin(d.cloud) ? String(Math.round(d.cloud)) : '–', { g: 'cloud', gv: d.cloud });
