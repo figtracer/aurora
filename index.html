@@ -90,6 +90,13 @@ footer{margin-top:22px;font-size:12px;color:var(--faint);line-height:1.6}
 footer .src{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 footer .src:empty{display:none}
 footer .bad{color:var(--red)}
+.i{font:inherit;font-size:10px;font-weight:800;line-height:1;width:16px;height:16px;flex:none;display:inline-grid;place-items:center;margin:0 auto 0 6px;padding:0;border:1px solid var(--faint);border-radius:50%;background:none;color:var(--muted);cursor:pointer;vertical-align:2px;text-transform:none;letter-spacing:0;position:relative}
+.i::before{content:"";position:absolute;inset:-12px}
+.i[aria-expanded="true"],.i:hover{color:var(--text);border-color:var(--muted)}
+.i:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.checks .i{margin-left:8px;vertical-align:3px}
+.tip{position:absolute;z-index:10;max-width:min(280px,calc(100vw - 32px));background:#18223a;border:1px solid #2a3654;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tip[hidden]{display:none}
 footer a{color:var(--muted)}
 </style>
 </head>
@@ -117,12 +124,12 @@ footer a{color:var(--muted)}
   </div>
 
   <div class="grid">
-    <div class="ro" id="ro-chance"><div class="k">Aurora chance<span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
-    <div class="ro" id="ro-kp"><div class="k">Kp<span></span></div><div class="v"><span>–</span></div><div class="g" aria-hidden="true"></div></div>
-    <div class="ro" id="ro-bz"><div class="k">Bz avg<span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
-    <div class="ro" id="ro-bt"><div class="k">Bt<span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
-    <div class="ro" id="ro-v"><div class="k">Speed<span></span></div><div class="v"><span>–</span><small>km/s</small></div><div class="g" aria-hidden="true"></div></div>
-    <div class="ro" id="ro-cloud"><div class="k">Cloud<span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-chance"><div class="k">Aurora chance<button type="button" class="i" aria-label="What is this?" data-tip="NOAA model's odds of aurora overhead here right now. 25%+ worth a look, 50%+ go.">!</button><span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-kp"><div class="k">Kp<button type="button" class="i" aria-label="What is this?" data-tip="Global storm level, 0 to 9. Higher pushes the aurora further south. 4+ good here, 5+ is a storm.">!</button><span></span></div><div class="v"><span>–</span></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-bz"><div class="k">Bz avg<button type="button" class="i" aria-label="What is this?" data-tip="Which way the solar wind's magnetic field points (15 min average). Negative opens Earth's door to the energy. The key number: -5 or lower is go.">!</button><span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-bt"><div class="k">Bt<button type="button" class="i" aria-label="What is this?" data-tip="Total strength of the solar wind's magnetic field. More fuel, but it only helps when Bz is negative. 10+ good, 20+ strong.">!</button><span></span></div><div class="v"><span>–</span><small>nT</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-v"><div class="k">Speed<button type="button" class="i" aria-label="What is this?" data-tip="How fast the solar wind hits Earth. Faster hits harder and brighter. 550+ good, 700+ strong.">!</button><span></span></div><div class="v"><span>–</span><small>km/s</small></div><div class="g" aria-hidden="true"></div></div>
+    <div class="ro" id="ro-cloud"><div class="k">Cloud<button type="button" class="i" aria-label="What is this?" data-tip="Forecast cloud cover at the chosen spot. The aurora is above the clouds: under 50% you get gaps.">!</button><span></span></div><div class="v"><span>–</span><small>%</small></div><div class="g" aria-hidden="true"></div></div>
   </div>
   <div class="meta"><span id="m-read">Satellite –</span><span id="m-upd">updating…</span></div>
 
@@ -130,10 +137,10 @@ footer a{color:var(--muted)}
     <h2>Can you see it?</h2>
     <div class="card">
       <ul class="checks">
-        <li id="ck-dark" data-s="off"><i></i><b>Dark sky</b><em>–</em></li>
-        <li id="ck-clear" data-s="off"><i></i><b>Clear sky</b><em>–</em></li>
-        <li id="ck-bz" data-s="off"><i></i><b>Bz in the red</b><em>–</em></li>
-        <li id="ck-late" data-s="off"><i></i><b>Late evening</b><em>–</em></li>
+        <li id="ck-dark" data-s="off"><i></i><b>Dark sky<button type="button" class="i" aria-label="What is this?" data-tip="Sun at least 12° below the horizon. Twilight drowns out faint aurora.">!</button></b><em>–</em></li>
+        <li id="ck-clear" data-s="off"><i></i><b>Clear sky<button type="button" class="i" aria-label="What is this?" data-tip="Under 50% cloud now. Amber means patchy, 50 to 80%.">!</button></b><em>–</em></li>
+        <li id="ck-bz" data-s="off"><i></i><b>Bz in the red<button type="button" class="i" aria-label="What is this?" data-tip="Bz averaged negative over 15 min. -2 or lower helps, -5 or lower is strong.">!</button></b><em>–</em></li>
+        <li id="ck-late" data-s="off"><i></i><b>Late evening<button type="button" class="i" aria-label="What is this?" data-tip="Aurora peaks around 22:00 to 02:00, magnetic midnight in Iceland.">!</button></b><em>–</em></li>
       </ul>
     </div>
   </section>
@@ -168,6 +175,7 @@ footer a{color:var(--muted)}
     <div>Data: <a href="https://www.swpc.noaa.gov/" rel="noopener">NOAA SWPC</a> · <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a></div>
   </footer>
 </main>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <script>
 (() => {
@@ -904,6 +912,32 @@ if (alertsOn()) registerSW();
 lastW = document.querySelector('main').clientWidth;
 render();
 refresh();
+// Metric explainers: tap a (!) to open, tap anywhere else or press Escape to close.
+const tip = document.getElementById('tip');
+let tipBtn = null;
+function closeTip() {
+  if (tipBtn) tipBtn.setAttribute('aria-expanded', 'false');
+  tipBtn = null;
+  tip.hidden = true;
+}
+function openTip(btn) {
+  closeTip();
+  tipBtn = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  tip.textContent = btn.dataset.tip;
+  tip.hidden = false;
+  const r = btn.getBoundingClientRect(), w = tip.offsetWidth, vw = document.documentElement.clientWidth;
+  tip.style.left = Math.max(16, Math.min(r.left + r.width / 2 - w / 2, vw - w - 16)) + scrollX + 'px';
+  tip.style.top = r.bottom + 8 + scrollY + 'px';
+}
+document.querySelectorAll('.i').forEach(b => {
+  b.setAttribute('aria-expanded', 'false');
+  b.setAttribute('aria-describedby', 'tip');
+  b.addEventListener('click', e => { e.stopPropagation(); tipBtn === b ? closeTip() : openTip(b); });
+});
+document.addEventListener('click', e => { if (tipBtn && !tip.contains(e.target)) closeTip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
+addEventListener('resize', closeTip);
 })();
 </script>
 </body>
