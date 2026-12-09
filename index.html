@@ -98,6 +98,22 @@ footer .bad{color:var(--red)}
 .tip{position:absolute;z-index:10;max-width:min(280px,calc(100vw - 32px));background:#18223a;border:1px solid #2a3654;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .tip[hidden]{display:none}
 footer a{color:var(--muted)}
+.nowl{font-size:15px;color:#c3cddf;line-height:1.5}
+.nowl b{color:var(--text)}
+.moonl{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.plan{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:2px}
+.plan li{display:grid;grid-template-columns:3.4em 1fr;gap:10px;font-size:14.5px;color:#c3cddf;padding:5px 6px;border-radius:8px}
+.plan time{font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
+.plan b{color:var(--text);font-weight:650}
+.plan li.aur time{color:var(--green)}
+.plan li.good time{color:var(--green)}
+.plan li.bad time{color:var(--cloud)}
+.plan li.past{opacity:.4}
+.plan li.next{background:#122a22;box-shadow:inset 3px 0 0 var(--green)}
+.offl{margin:10px 6px 0;font-size:13px;color:var(--faint)}
+.met p.big{font-size:16px;color:var(--text);margin-top:6px}
+.iss-next.go,.iss-next:first-child{border-top:0;padding-top:0;margin-top:0}
+.iss-now{margin-top:10px;font-size:13px;color:var(--muted)}
 /* Sky tonight */
 .hl{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px;color:#c3cddf}
 .hl li{padding-left:16px;position:relative}
@@ -234,14 +250,14 @@ footer a{color:var(--muted)}
   </section>
 
   <section id="sky">
-    <h2>Sky tonight<button type="button" class="i" aria-label="What is this?" data-tip="Everything else worth seeing tonight from your spot: darkness, the Moon, planets, meteors and the space station. Times are Iceland time.">!</button></h2>
-    <div class="card" id="sky-high"><div class="empty">Working out tonight’s sky…</div></div>
+    <h2>Tonight’s plan<button type="button" class="i" aria-label="What is this?" data-tip="What happens in the sky tonight, in order. The green line is the next thing coming up. Times are Iceland time.">!</button></h2>
+    <div class="card" id="sky-high"><div class="empty">Working out tonight…</div></div>
     <div class="chart night" id="sky-night"></div>
     <div class="twl" id="sky-twl"></div>
   </section>
 
   <section>
-    <h2>Sky map<button type="button" class="i" aria-label="What is this?" data-tip="Dome: lie on your back with your head to the north, so east is on the left. Or pick a direction to face. Green band: a rough guess of where the aurora oval sits for the current Kp. Drag the slider to see the sky later tonight.">!</button></h2>
+    <h2>Sky map<button type="button" class="i" aria-label="What is this?" data-tip="Pick the direction you are facing (N, E, S, W), or Dome for the whole sky as if lying on your back, head to the north. Green band: where the aurora is most likely right now. Drag the slider to see later tonight. Tap anything to see what it is.">!</button></h2>
     <div class="chart skymap">
       <div class="sky-ctl">
         <div class="seg" id="sky-view" role="group" aria-label="Map view">
@@ -260,17 +276,17 @@ footer a{color:var(--muted)}
   </section>
 
   <section>
-    <h2>Planets &amp; Moon<button type="button" class="i" aria-label="What is this?" data-tip="Planets look like bright stars that do not twinkle. Magnitude: lower is brighter. Negative numbers are brighter than any star. Tap a row to find it on the map.">!</button></h2>
+    <h2>What to look for<button type="button" class="i" aria-label="What is this?" data-tip="Planets look like bright stars that do not twinkle. Tap a row to find it on the map.">!</button></h2>
     <div class="card" id="sky-objs"></div>
   </section>
 
   <section>
-    <h2>Space station<button type="button" class="i" aria-label="What is this?" data-tip="The ISS is visible when it is lit by the Sun while your sky is dark. It looks like a steady bright star gliding across the sky in a few minutes, with no blinking lights.">!</button></h2>
+    <h2>Space station<button type="button" class="i" aria-label="What is this?" data-tip="You can only see the ISS when the Sun lights it up while your sky is dark. It looks like a bright star gliding across the sky for a few minutes.">!</button></h2>
     <div class="card" id="sky-iss"><div class="empty">Loading ISS orbit…</div></div>
   </section>
 
   <section>
-    <h2>Meteor showers<button type="button" class="i" aria-label="What is this?" data-tip="Meteors seem to fly out from one point, the radiant. The higher it is, the more you see. Rates are rough, for a dark site with your whole sky in view.">!</button></h2>
+    <h2>Shooting stars<button type="button" class="i" aria-label="What is this?" data-tip="Tiny bits of comet or asteroid dust burning up 100 km above you. During a shower they all seem to come from one spot. The higher that spot, the more you see.">!</button></h2>
     <div class="card" id="sky-met"></div>
   </section>
 

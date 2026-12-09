@@ -724,28 +724,6 @@ function drawMap(el, t) {
   S.mapSun = sunH.alt;
 }
 
-function infoText(id, t) {
-  const o = S.objs.get(id);
-  if (!o) return '';
-  const pos = `${Math.round(o.alt)}° high, ${dir(o.az)} (${Math.round(o.az)}°)`;
-  const con = o.ra != null ? conName(o.ra, o.dec) : '';
-  switch (o.kind) {
-    case 'planet': {
-      const p = S.night && S.night.planets.find(x => x.id === o.name);
-      return `<b>${o.name}</b> · mag ${mag(o.mag)} · ${pos}${con ? ' · in ' + con : ''}<br>${esc(p ? p.look : '')}`;
-    }
-    case 'moon': return `<b>Moon</b> · ${Math.round(o.frac * 100)}% lit · ${pos}${con ? ' · in ' + con : ''}`;
-    case 'star': return `<b>${esc(o.name)}</b> · star, mag ${mag(o.mag)} · ${pos}${con ? ' · in ' + con : ''}${o.name === 'Polaris' ? '<br>The North Star: it barely moves, and due north is straight below it.' : ''}`;
-    case 'dso': return `<b>${esc(o.name)}</b> · mag ${mag(o.mag)} · ${pos}<br>${esc(o.note)}`;
-    case 'radiant': {
-      const r = meteorRate(o.sh, t);
-      return `<b>${esc(o.name)}</b> · ${pos}<br>Meteors fly away from this point, across the whole sky. ≈${Math.round(r.rate)} per hour right now from a dark site.`;
-    }
-    case 'iss': return `<b>ISS</b> · ${pos} · ${Math.round(o.range).toLocaleString('en')} km away · ${o.lit ? 'sunlit: look for a steady moving star' : 'in Earth’s shadow or a bright sky: not visible'}`;
-    default: return '';
-  }
-}
-
 /* ---------- night planner ---------- */
 
 function nightChart(el, n, t, now) {
@@ -756,7 +734,7 @@ function nightChart(el, n, t, now) {
   if (n.moon.vis || n.bodies.Moon.some(b => b.alt > 0)) rows.push({ name: 'Moon', kind: 'body', id: 'Moon', col: MOON_COL, frac: n.moon.frac });
   for (const p of n.planets) if (p.vis && !p.faint) rows.push({ name: p.id, kind: 'body', id: p.id, col: p.col });
   rows.push({ name: 'Clouds', kind: 'cloud' });
-  rows.push({ name: 'Aurora time', kind: 'aurora' });
+  rows.push({ name: 'Aurora', kind: 'aurora' });
   for (const sh of S.showers || []) if (sh.active) rows.push({ name: sh.name, kind: 'met', sh });
   const passes = (S.iss.passes || []).filter(p => p.set > x0 && p.rise < x1);
   if (passes.length) rows.push({ name: 'ISS', kind: 'iss' });
@@ -824,121 +802,188 @@ function nightChart(el, n, t, now) {
   el.dataset.x0 = x0; el.dataset.x1 = x1; el.dataset.l = L; el.dataset.r = R; el.dataset.w = W;
 }
 
-/* ---------- text panels ---------- */
+/* ---------- plain words ---------- */
 
-function twilightRow(n) {
-  const tw = n.tw, f = v => (fin(v) ? hhmm(v) : '—');
-  const parts = [
-    ['Sunset', f(n.start)],
-    ['Dark', fin(n.dark.from) ? f(n.dark.from) + '–' + f(n.dark.to) : 'not tonight'],
-    ['Astro dark', fin(tw[-18].dusk) ? f(tw[-18].dusk) + '–' + f(tw[-18].dawn) : 'not tonight'],
-    ['Sunrise', f(n.end)],
-  ];
-  return parts.map(([k, v]) => `<span><em>${k}</em> ${v}</span>`).join('');
+const DIR8 = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const dir8 = az => DIR8[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+function plainPos(alt, az) {
+  if (alt >= 70) return 'almost straight up';
+  const h = alt < 8 ? 'very low' : alt < 20 ? 'low' : alt < 45 ? 'halfway up' : 'high';
+  return `${h} in the ${dir8(az)}`;
+}
+const brightWord = m => (m < -3 ? 'dazzling' : m < -1.5 ? 'very bright' : m < 0.5 ? 'bright' : m < 2 ? 'easy to see' : 'faint');
+const SHORT = {
+  Mercury: 'a small star low in the twilight',
+  Venus: 'the brightest “star” you will see',
+  Mars: 'a steady orange star',
+  Jupiter: 'a brilliant star that does not twinkle',
+  Saturn: 'a steady golden star',
+};
+
+function infoText(id, t) {
+  const o = S.objs.get(id);
+  if (!o) return '';
+  const pos = plainPos(o.alt, o.az);
+  switch (o.kind) {
+    case 'planet': {
+      const p = PLANETS.find(x => x.id === o.name);
+      return `<b>${o.name}</b> · ${brightWord(o.mag)} · ${pos}<br>${esc(p ? p.look : '')}`;
+    }
+    case 'moon': return `<b>Moon</b> · ${Math.round(o.frac * 100)}% lit · ${pos}`;
+    case 'star': return `<b>${esc(o.name)}</b> · ${brightWord(o.mag)} star · ${pos}${o.name === 'Polaris' ? '<br>The North Star. Due north is straight below it.' : ''}`;
+    case 'dso': return `<b>${esc(o.name)}</b> · ${pos}<br>${esc(o.note)}`;
+    case 'radiant': {
+      const r = meteorRate(o.sh, t);
+      return `<b>${esc(o.sh.name)}</b> · ${pos}<br>Shooting stars streak away from this spot, all over the sky. About ${Math.max(1, Math.round(r.rate))} an hour at this time.`;
+    }
+    case 'iss': return `<b>ISS</b> · ${pos} · ${o.lit ? 'lit by the Sun: a steady star sliding across the sky' : 'in Earth’s shadow: not visible'}`;
+    default: return '';
+  }
 }
 
-function highlights(n, now) {
-  const out = [];
-  const darkLen = fin(n.dark.from) ? n.dark.to - n.dark.from : 0;
-  if (darkLen > 0) out.push(`<b>Dark ${hhmm(n.dark.from)}–${hhmm(n.dark.to)}</b> (${dur(darkLen)}).`);
-  else out.push('<b>No real darkness tonight</b>: the Sun stays too close below the horizon.');
+function twilightRow(n) {
+  const f = v => (fin(v) ? hhmm(v) : '—');
+  return [
+    ['Sunset', f(n.start)],
+    ['Dark', f(n.dark.from)],
+    ['Fully dark', f(n.tw[-18].dusk)],
+    ['Gets light', f(n.tw[-18].dawn)],
+    ['Sunrise', f(n.end)],
+  ].map(([k, v]) => `<span><em>${k}</em> ${v}</span>`).join('');
+}
 
-  const m = n.moon, pct = Math.round(m.frac * 100);
-  const upDark = n.times.some((tt, k) => n.bodies.Moon[k].alt > 0 && n.sun[k] < DARK_ALT);
-  let mt = `<b>Moon ${pct}%</b> (${m.name.toLowerCase()})`;
-  if (!upDark) mt += ', below the horizon during darkness: the darkest sky you can get.';
-  else if (m.frac < 0.25) mt += m.vis ? `, up ${hhmm(m.vis.from)}–${hhmm(m.vis.to)}, too thin to matter.` : ', too thin to matter.';
-  else if (m.frac < 0.6) mt += `, up ${hhmm(m.vis.from)}–${hhmm(m.vis.to)}: it washes out faint aurora.`;
-  else mt += `, up ${m.vis ? hhmm(m.vis.from) + '–' + hhmm(m.vis.to) : 'tonight'}: bright. Only strong aurora stands out, but it lights the landscape for photos.`;
-  out.push(mt);
+// Tonight as a time-ordered list of moments, in plain words.
+function plan(n, now) {
+  const ev = [];
+  const add = (t, html, cls = '') => { if (fin(t) && t >= n.start - 30 * MIN && t <= n.end) ev.push({ t, html, cls }); };
+  add(n.dark.from, '<b>Dark enough for aurora.</b>');
+  add(n.tw[-18].dusk, 'Sky fully dark: the faintest stars show up.');
 
-  const vis = n.planets.filter(p => p.vis && !p.faint).sort((a, b) => a.mag - b.mag);
-  for (const p of vis) {
-    const v = p.vis, startsUp = v.from <= n.times[0] + 30 * MIN || (fin(n.dark.from) && v.from <= n.dark.from);
-    const when = startsUp ? `up from dusk until ${hhmm(v.to)}` : `rises ${fin(p.rise) ? hhmm(p.rise) : hhmm(v.from)} in the ${dir(n.bodies[p.id][n.times.indexOf(v.from)].az)}, visible until ${hhmm(v.to)}`;
-    out.push(`<b style="color:${p.col}">${p.id}</b> (mag ${mag(p.mag)}): ${when}, highest ${where(v.best.alt, v.best.az)} at ${hhmm(v.best.t)}.`);
+  // Clouds: only real changes, with a margin so 49% to 51% is not news.
+  const hs = (S.ext.cloud || []).filter(h => h.t + HOUR > n.start && h.t < n.end);
+  let clear = hs.length ? hs[0].v < 50 : null;
+  for (const h of hs.slice(1)) {
+    if (!clear && h.v < 35) { clear = true; add(h.t, `<b>Clouds thin out</b> (about ${Math.round(h.v)}%).`, 'good'); }
+    else if (clear && h.v >= 65) { clear = false; add(h.t, `<b>Clouds build up</b> (about ${Math.round(h.v)}%).`, 'bad'); }
   }
-  for (const c of n.cons) out.push(`<b>Close pair:</b> ${esc(c.a.name[0].toUpperCase() + c.a.name.slice(1))} and ${esc(c.b.name)}, ${c.s.toFixed(1)}° apart around ${hhmm(c.t)} (${dir(c.a.az)}).`);
 
+  // Aurora hours.
+  const d0 = Math.floor(n.start / DAY) * DAY;
+  add(d0 + 22 * HOUR, '<b>Best aurora hours start.</b> Face north, away from lights.', 'aur');
+  add(d0 + 26 * HOUR, 'Best aurora hours end. It can still show up later.', 'aur');
+
+  // Planets and Moon rising and setting.
+  for (const p of n.planets) {
+    if (p.faint || !p.vis) continue;
+    if (fin(p.rise) && p.rise > n.start && p.rise < n.end) {
+      const az = bodyHor(p.id, p.rise, S.obs).az;
+      add(p.rise, `<b style="color:${p.col}">${p.id}</b> rises in the ${dir8(az)}: ${SHORT[p.id]}.`);
+    }
+    if (fin(p.set) && p.set > n.start && p.set < n.end) {
+      const az = bodyHor(p.id, p.set, S.obs).az;
+      add(p.set, `<b style="color:${p.col}">${p.id}</b> sets in the ${dir8(az)}.`);
+    }
+  }
+  if (n.moon.frac > 0.05) {
+    if (fin(n.moon.rise) && n.moon.rise > n.start) add(n.moon.rise, `Moon rises (${Math.round(n.moon.frac * 100)}% lit)${n.moon.frac > 0.5 ? ': faint aurora gets harder to see' : ''}.`);
+    if (fin(n.moon.set) && n.moon.set > n.start) add(n.moon.set, 'Moon sets: darker sky.');
+  }
+
+  // Meteors.
   for (const sh of S.showers || []) {
     if (!sh.active) continue;
-    let best = { rate: 0 }, bestT = NaN;
-    for (let k = 0; k < n.times.length; k += 3) { const r = meteorRate(sh, n.times[k]); if (r.rate > best.rate) { best = r; bestT = n.times[k]; } }
-    const pk = fin(sh.peak) ? (sh.peak > now ? `peak ${dayLabel(sh.peak)} (${rel(sh.peak, now)})` : `peaked ${dayLabel(sh.peak)}`) : '';
-    out.push(`<b style="color:var(--amber)">${sh.name}</b> active: ${best.rate >= 1 ? `≈${Math.round(best.rate)} meteors/h around ${hhmm(bestT)} from a dark site` : 'radiant too low for many meteors tonight'}; ${pk}.`);
+    let first = NaN, best = { rate: 0 }, bestT = NaN;
+    for (let k = 0; k < n.times.length; k += 3) {
+      const r = meteorRate(sh, n.times[k]);
+      if (!fin(first) && r.rate >= 5) first = n.times[k];
+      if (r.rate > best.rate) { best = r; bestT = n.times[k]; }
+    }
+    if (fin(first) && first !== bestT) add(first, `<b style="color:var(--amber)">${sh.name}</b> shooting stars pick up.`);
+    if (best.rate >= 2) add(bestT, `<b style="color:var(--amber)">Most shooting stars</b>: about ${Math.round(best.rate)} an hour if it is clear. Look anywhere.`);
   }
 
-  // Clearest dark stretch from the cloud forecast.
-  const hs = (S.ext.cloud || []).filter(h => fin(n.dark.from) && h.t >= Math.floor(n.dark.from / HOUR) * HOUR && h.t < n.dark.to);
-  if (hs.length) {
-    let run = [], bestRun = [];
-    for (const h of hs) { if (h.v < 40) { run.push(h); if (run.length > bestRun.length) bestRun = [...run]; } else run = []; }
-    if (bestRun.length) {
-      const avg = bestRun.reduce((a, h) => a + h.v, 0) / bestRun.length;
-      out.push(`<b>Clearest dark hours:</b> ${hhmm(Math.max(bestRun[0].t, n.dark.from))}–${hhmm(Math.min(bestRun[bestRun.length - 1].t + HOUR, n.dark.to))}, about ${Math.round(avg)}% cloud.`);
-    } else out.push('<b>Clouds:</b> no dark hour under 40% cloud in the forecast.');
+  // ISS passes you can actually see tonight.
+  for (const p of S.iss.passes || []) {
+    if ((p.kind === 'good' || p.kind === 'low') && p.vfrom.t < n.end) add(p.vfrom.t, `<b>Space station</b> passes: a bright star moving from ${dir8(p.vfrom.az)} to ${dir8(p.vto.az)} for a few minutes.`, 'good');
   }
 
-  const I = S.iss;
-  if (I.passes) {
-    const v = I.passes.find(p => p.kind === 'good' || p.kind === 'low');
-    out.push(v ? `<b>ISS:</b> next visible pass ${dayLabel(v.vfrom.t)} ${hhmm(v.vfrom.t)}, up to ${where(v.max.el, v.max.az)} (${rel(v.vfrom.t, now)}).`
-      : '<b>ISS:</b> no visible passes this week. From 64°N it only skims the southern horizon.');
+  add(n.tw[-18].dawn, 'Sky starts to get light.');
+  add(n.dark.to, 'Too light for aurora now.');
+  add(n.end, 'Sunrise.');
+  ev.sort((a, b) => a.t - b.t);
+
+  // What is up right now.
+  const up = [];
+  const sunNow = sunAltFast(now, S.loc.lat, S.loc.lon);
+  for (const p of PLANETS) {
+    if (p.faint) continue;
+    const h = bodyHor(p.id, now, S.obs);
+    if (h.alt > 3) up.push(`<b style="color:${p.col}">${p.id}</b> ${plainPos(h.alt, h.az)}`);
   }
-  return '<ul class="hl">' + out.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  const mh = bodyHor('Moon', now, S.obs);
+  if (mh.alt > 0) up.push(`<b>Moon</b> ${plainPos(mh.alt, mh.az)}`);
+  const c = cloudAt(now);
+  let head = `<div class="nowl"><b>Right now ${hhmm(now)}</b> · ${sunNow > -6 ? 'still light' : sunNow > DARK_ALT ? 'getting dark' : 'dark'}${fin(c) ? ` · ${Math.round(c)}% cloud` : ''}` +
+    `<br>${up.length ? 'Up: ' + up.join(', ') : 'No planets up right now.'}</div>`;
+  const moonTxt = n.moon.frac < 0.1 ? 'No moon tonight, so the sky is as dark as it gets.' : n.moon.frac < 0.5 ? `The Moon is ${Math.round(n.moon.frac * 100)}% lit and will not get in the way much.` : `The Moon is ${Math.round(n.moon.frac * 100)}% lit and brightens the sky. Only strong aurora stands out.`;
+  head += `<p class="moonl">${moonTxt}</p>`;
+
+  let nextDone = false;
+  const rows = ev.map(e => {
+    let cls = e.cls;
+    if (e.t < now - 5 * MIN) cls += ' past';
+    else if (!nextDone) { cls += ' next'; nextDone = true; }
+    return `<li class="${cls.trim()}"><time>${hhmm(e.t)}</time><span>${e.html}</span></li>`;
+  }).join('');
+  return head + `<ol class="plan">${rows}</ol>`;
 }
 
 function objList(n, t) {
-  const lst = lstDeg(t, S.loc.lon);
   const rows = [];
-  // Moon first.
-  {
-    const h = bodyHor('Moon', t, S.obs), m = n.moon;
-    const status = h.alt > 0 ? `<em class="up">${where(h.alt, h.az)}</em>` : '<em>below</em>';
-    const rs = [fin(m.rise) ? 'rises ' + hhmm(m.rise) : '', fin(m.set) ? 'sets ' + hhmm(m.set) : ''].filter(Boolean).join(' · ');
-    rows.push(`<li data-id="Moon"><i style="background:${MOON_COL}"></i><div><b>Moon</b><span>${Math.round(m.frac * 100)}% · ${m.name}</span>` +
-      `<p>${rs}${rs ? ' · ' : ''}full ${dayLabel(m.full)} · new ${dayLabel(m.newm)}</p></div>${status}</li>`);
-  }
-  for (const p of n.planets) {
+  const status = (h, rise) => (h.alt > 0 ? `<em class="up">up · ${COMPASS[Math.round(h.az / 45) % 8 * 2]}</em>` : `<em>${fin(rise) && rise > t ? 'rises ' + hhmm(rise) : 'down'}</em>`);
+  const off = [];
+  for (const p of [...n.planets].sort((a, b) => (a.vis ? a.vis.from : Infinity) - (b.vis ? b.vis.from : Infinity))) {
+    if (p.faint) continue;
+    if (!p.vis) { off.push(`${p.id}${p.elong < 20 ? ' (too close to the Sun)' : ''}`); continue; }
     const h = bodyHor(p.id, t, S.obs);
-    let status, line;
-    if (p.vis) {
-      line = `visible ${hhmm(p.vis.from)}–${hhmm(p.vis.to)} · highest ${where(p.vis.best.alt, p.vis.best.az)} at ${hhmm(p.vis.best.t)}`;
-      status = h.alt > 0 ? `<em class="up">${where(h.alt, h.az)}</em>` : `<em>${fin(p.rise) && p.rise > t ? 'rises ' + hhmm(p.rise) : 'below'}</em>`;
-    } else {
-      line = p.elong < 20 ? `too close to the Sun (${Math.round(p.elong)}° away)` : p.faint ? 'too low for binoculars tonight' : 'only up in daylight tonight';
-      status = '<em>not tonight</em>';
-    }
-    rows.push(`<li data-id="${p.id}" class="${p.vis ? '' : 'off'}"><i style="background:${p.col}"></i><div><b>${p.id}</b><span>mag ${mag(p.mag)} · ${esc(p.con)}</span>` +
-      `<p>${line}</p>${p.vis ? `<p class="lk">${esc(p.look)}</p>` : ''}</div>${status}</li>`);
+    const v = p.vis, untilEnd = v.to >= n.end - 90 * MIN;
+    const span = v.from <= n.start + 90 * MIN ? `Up from dusk${untilEnd ? ' all night' : ' until ' + hhmm(v.to)}` : `Up from ${hhmm(v.from)}${untilEnd ? ' until it gets light' : ' to ' + hhmm(v.to)}`;
+    rows.push(`<li data-id="${p.id}"><i style="background:${p.col}"></i><div><b>${p.id}</b><span>${brightWord(p.mag)}</span>` +
+      `<p>${span}. Best around ${hhmm(v.best.t)}, ${plainPos(v.best.alt, v.best.az)}.</p><p class="lk">${esc(p.look)}</p></div>${status(h, p.rise)}</li>`);
   }
-  const sunNow = sunAltFast(t, S.loc.lat, S.loc.lon);
-  const dsos = DSOP.map(o => ({ o, h: hor(o.ra, o.dec, lst, S.loc.lat) })).sort((a, b) => b.h.alt - a.h.alt);
-  const drows = dsos.map(({ o, h }) => {
-    const status = h.alt > 0 ? `<em class="${h.alt > 15 && sunNow < -12 ? 'up' : ''}">${where(h.alt, h.az)}</em>` : '<em>below</em>';
-    return `<li data-id="${o.id}" class="${h.alt > 10 ? '' : 'off'}"><i class="ring"></i><div><b>${esc(o.name)}</b><span>mag ${mag(o.mag)}</span><p>${esc(o.note)}</p></div>${status}</li>`;
-  });
-  return `<ul class="objs">${rows.join('')}</ul><div class="sub">Naked-eye wonders</div><ul class="objs">${drows.join('')}</ul>`;
+  // Bright deep-sky objects that get reasonably high while it is dark.
+  const darkIdx = n.times.map((tt, k) => k).filter(k => n.sun[k] < DARK_ALT);
+  const lstAt = k => lstDeg(n.times[k], S.loc.lon);
+  const lstNow = lstDeg(t, S.loc.lon);
+  const drows = [];
+  for (const o of DSOP) {
+    let best = null;
+    for (let i = 0; i < darkIdx.length; i += 6) { const h = hor(o.ra, o.dec, lstAt(darkIdx[i]), S.loc.lat); if (!best || h.alt > best.alt) best = { ...h, t: n.times[darkIdx[i]] }; }
+    if (!best || best.alt < 20) continue;
+    const h = hor(o.ra, o.dec, lstNow, S.loc.lat);
+    drows.push(`<li data-id="${o.id}"><i class="ring"></i><div><b>${esc(o.name)}</b><p>${esc(o.note)}</p><p class="lk">Best around ${hhmm(best.t)}, ${plainPos(best.alt, best.az)}.</p></div>${status(h, NaN)}</li>`);
+  }
+  let s = `<ul class="objs">${rows.join('')}</ul>`;
+  if (off.length) s += `<p class="offl">Not visible tonight: ${esc(off.join(', '))}.</p>`;
+  if (drows.length) s += `<div class="sub">Also look for (binoculars help)</div><ul class="objs">${drows.join('')}</ul>`;
+  return s;
 }
 
 function issPanel(now) {
   const I = S.iss;
-  if (I.err) return `<div class="empty">ISS data unavailable: ${esc(I.err)}</div>`;
-  if (!I.rec || !I.passes) return '<div class="empty">Loading ISS orbit…</div>';
-  let s = '<div class="iss-now" id="iss-now"></div>';
-  const vis = I.passes.filter(p => p.kind === 'good' || p.kind === 'low');
-  if (vis.length) {
-    const v = vis[0];
-    s += `<div class="iss-next"><b>Next visible pass</b> ${dayLabel(v.vfrom.t)}, ${hhmm(v.vfrom.t)}–${hhmm(v.vto.t)} · up to ${where(v.max.el, v.max.az)} · ${fin(v.bright) ? 'mag ' + mag(v.bright) : ''} · ${rel(v.vfrom.t, now)}<br>` +
-      `Appears ${dir(v.vfrom.az)}, ${v.vto.el > 1 ? 'fades into Earth’s shadow ' + where(v.vto.el, v.vto.az) : 'sets ' + dir(v.vto.az)}. Looks like a bright, steady star sliding across the sky in a few minutes.</div>`;
+  if (I.err) return `<div class="empty">Space station data unavailable: ${esc(I.err)}</div>`;
+  if (!I.rec || !I.passes) return '<div class="empty">Loading…</div>';
+  const n = S.night;
+  const tonight = I.passes.filter(p => (p.kind === 'good' || p.kind === 'low') && p.vto.t > now && p.vfrom.t < n.end);
+  let s = '';
+  if (tonight.length) {
+    s += tonight.map(v => `<div class="iss-next go"><b>Visible tonight at ${hhmm(v.vfrom.t)}</b> for about ${Math.max(1, Math.round((v.vto.t - v.vfrom.t) / MIN))} min. ` +
+      `It appears in the ${dir8(v.vfrom.az)}, climbs to ${plainPos(v.max.el, v.max.az)} and ${v.vto.el > 2 ? 'fades out' : 'sets'} in the ${dir8(v.vto.az)}. ` +
+      'It looks like a bright, steady star gliding across the sky, with no blinking lights.</div>').join('');
   } else {
-    s += '<div class="iss-next"><b>No visible passes in the next 7 days.</b> The ISS orbit only reaches 51.6°N, so from Iceland it stays within about 10–20° of the southern horizon, and in winter those low passes happen while it is in Earth’s shadow or in daylight here.</div>';
+    s += '<div class="iss-next"><b>Not visible tonight.</b> Its orbit only reaches 51.6°N, so from Iceland it stays low over the southern horizon. Tonight it only passes in daylight or while it is in Earth’s shadow.</div>';
   }
-  const label = { good: 'Visible', low: 'Visible, low', graze: 'Too low', day: 'Daylight', shadow: 'In shadow' };
-  const rows = I.passes.slice(0, 14).map(p => `<li data-k="${p.kind}"><span>${dayLabel(p.rise).slice(0, 6)}</span><span>${hhmm(p.rise)}–${hhmm(p.set)}</span>` +
-    `<span>${where(p.max.el, p.max.az)}</span><span>${dir(p.from.az)} → ${dir(p.to.az)}</span><b>${label[p.kind]}${p.ongoing ? ' · now' : ''}</b></li>`).join('');
-  s += `<details class="passes"><summary>All passes above your horizon (${I.passes.length} in 7 days)</summary><ul>${rows}</ul></details>`;
-  s += `<div class="src2">Orbit: ${esc(I.src)}, epoch ${dur(now - I.epoch)} old · SGP4 · visible = sunlit ISS above the horizon while the Sun is 6°+ below yours</div>`;
+  s += '<div class="iss-now" id="iss-now"></div>';
   return s;
 }
 
@@ -946,40 +991,32 @@ function issLive() {
   const el = $('iss-now');
   if (!el || !S.iss.rec) return;
   const now = Date.now(), p = issAt(now);
-  if (!p) { el.textContent = 'ISS position unavailable'; return; }
+  if (!p) { el.textContent = ''; return; }
   const g = SAT.eciToGeodetic(p.eci, p.gmst);
   const la = g.latitude * DEG, lo = ((g.longitude * DEG + 540) % 360) - 180;
-  const v = Math.hypot(p.vel.x, p.vel.y, p.vel.z) * 3600;
   const dLat = (la - S.loc.lat) * RAD, dLon = (lo - S.loc.lon) * RAD;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(la * RAD) * Math.cos(S.loc.lat * RAD) * Math.sin(dLon / 2) ** 2;
   const ground = 2 * RE * Math.asin(Math.sqrt(a));
-  const lit = issLit(p, sunDir(now));
-  el.innerHTML = `<b>Right now</b> over ${fmtLat(la)} ${fmtLon(lo)} · ${Math.round(g.height)} km up · ${Math.round(v).toLocaleString('en')} km/h · ${lit ? 'in sunlight' : 'in Earth’s shadow'}<br>` +
-    (p.el > 0 ? `<span class="go">Above your horizon: ${where(p.el, p.az)}, ${Math.round(p.range).toLocaleString('en')} km away</span>`
-      : `${Math.round(ground).toLocaleString('en')} km from you over the ground · ${Math.abs(Math.round(p.el))}° below your horizon`);
+  const v = Math.hypot(p.vel.x, p.vel.y, p.vel.z) * 3600;
+  el.innerHTML = p.el > 0
+    ? `<span class="go">Above you right now: ${plainPos(p.el, p.az)}.</span>`
+    : `Right now it is over ${fmtLat(la)} ${fmtLon(lo)}, ${Math.round(ground).toLocaleString('en')} km away, moving at ${Math.round(v).toLocaleString('en')} km/h.`;
 }
 
 function meteorPanel(now) {
-  const sh = S.showers || [];
-  const act = sh.filter(x => x.active);
-  const next = sh.filter(x => !x.active && x.start > now).slice(0, 4);
-  let s = '';
-  for (const a of act) {
+  const act = (S.showers || []).filter(x => x.active);
+  const n = S.night;
+  if (!act.length) return '<p class="none">No meteor shower tonight. On any dark night you can still catch a few random shooting stars an hour.</p>';
+  return act.map(a => {
+    let best = { rate: 0 }, bestT = NaN;
+    for (let k = 0; k < n.times.length; k += 3) { const r = meteorRate(a, n.times[k]); if (r.rate > best.rate) { best = r; bestT = n.times[k]; } }
     const r = meteorRate(a, now);
-    const frac = clamp((now - a.start) / (a.end - a.start), 0, 1), pf = fin(a.peak) ? clamp((a.peak - a.start) / (a.end - a.start), 0, 1) : NaN;
-    const moonPk = fin(a.peak) ? Math.round(A.Illumination('Moon', new Date(a.peak)).phase_fraction * 100) : NaN;
-    s += `<div class="met"><div class="mh"><b>${a.name}</b><span>active ${a.from[1]} ${MONTHS[a.from[0] - 1]} – ${a.to[1]} ${MONTHS[a.to[0] - 1]}</span></div>` +
-      `<div class="bar"><i style="width:${(frac * 100).toFixed(1)}%"></i>${fin(pf) ? `<b style="left:${(pf * 100).toFixed(1)}%"></b>` : ''}</div>` +
-      `<p>Peak <b>${fin(a.peak) ? dayLabel(a.peak) + ' ' + hhmm(a.peak) : '—'}</b>${fin(a.peak) ? ' (' + rel(a.peak, now) + ')' : ''} · up to ${a.zhr}/h in a perfect sky · Moon ${fin(moonPk) ? moonPk + '%' : '—'} at peak</p>` +
-      `<p>Radiant in ${esc(conName(a.ra, a.dec))}, now ${where(r.alt, r.az)} · ${r.rate >= 0.5 ? '≈' + Math.round(r.rate) + ' meteors/h right now' : 'not many right now (radiant low or sky too bright)'} · ${a.v} km/s · debris of ${esc(a.parent)}</p></div>`;
-  }
-  if (!act.length) s += '<p class="none">No major shower active right now.</p>';
-  s += '<div class="sub">Coming up</div><ul class="metl">' + next.map(x => {
-    const mp = fin(x.peak) ? Math.round(A.Illumination('Moon', new Date(x.peak)).phase_fraction * 100) : NaN;
-    const maxAlt = 90 - Math.abs(S.loc.lat - x.dec);
-    return `<li><b>${x.name}</b><span>${fin(x.peak) ? dayLabel(x.peak) : '—'}</span><span>${x.zhr}/h</span><span>Moon ${fin(mp) ? mp + '%' : '—'}</span>${maxAlt < 25 ? '<em>low from here</em>' : ''}</li>`;
-  }).join('') + '</ul>';
-  return s;
+    const pk = fin(a.peak) ? (Math.abs(a.peak - now) < DAY ? 'Tonight is the peak night.' : a.peak > now ? `The peak is ${dayLabel(a.peak)}, so tonight is a warm-up.` : 'The peak has passed, so rates are dropping.') : '';
+    return `<div class="met"><div class="mh"><b>${a.name}</b></div>` +
+      `<p class="big">${best.rate >= 1 ? `About <b>${Math.round(best.rate)} an hour</b> at best, around ${hhmm(bestT)}` : 'Only a few tonight'}</p>` +
+      `<p>${pk} Right now: ${r.rate >= 1 ? 'about ' + Math.round(r.rate) + ' an hour' : 'very few'}. These numbers assume a clear, dark spot. Clouds and lights cut them a lot.</p>` +
+      `<p>How to watch: lie back and look at a wide patch of sky, not at one spot. They seem to come from ${esc(conName(a.ra, a.dec))}, now ${plainPos(r.alt, r.az)}. They are bits of ${esc(a.parent)}.</p></div>`;
+  }).join('');
 }
 
 /* ---------- controls ---------- */
@@ -1025,7 +1062,7 @@ function renderAll() {
   if (!S.night || S.night.locKey !== S.locKey || now > S.night.end || now - S.night.at > HOUR) S.night = computeNight(now);
   S.showers = showerTimes(now);
   ensurePasses(now);
-  $('sky-high').innerHTML = highlights(S.night, now);
+  $('sky-high').innerHTML = plan(S.night, now);
   $('sky-twl').innerHTML = twilightRow(S.night);
   $('sky-met').innerHTML = meteorPanel(now);
   renderISS();
@@ -1108,6 +1145,7 @@ setInterval(() => {
   const now = Date.now();
   const issUp = (S.iss.passes || []).some(p => now >= p.rise && now <= p.set);
   if (S.t == null && (issUp || now % 30e3 < 2e3)) renderMapOnly();
+  if (now % 60e3 < 2e3 && S.night) $('sky-high').innerHTML = plan(S.night, now);
 }, 2e3);
 
 readExt();
