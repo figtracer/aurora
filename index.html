@@ -467,12 +467,20 @@ function parseKpf(data) {
   return rows;
 }
 // Kp 1-minute estimate, oldest first. Keep the newest row that has a value.
+// NOAA sometimes drops to exactly 0 for a while (e.g. 2.67 -> 0.0 within a minute);
+// Kp cannot fall that fast, so a 0 within an hour of a reading >= 1 counts as missing.
 function parseKp1(data) {
   if (!Array.isArray(data)) throw new Error('unexpected response');
-  let best = null;
+  const rows = [];
   for (const r of data) {
     const t = parseUTC(r && r.time_tag), kp = num(r && r.estimated_kp);
-    if (fin(t) && fin(kp) && (!best || t > best.t)) best = { t, kp };
+    if (fin(t) && fin(kp)) rows.push({ t, kp });
+  }
+  rows.sort((a, b) => a.t - b.t);
+  let best = null;
+  for (const r of rows) {
+    if (r.kp === 0 && best && best.kp >= 1 && r.t - best.t < HOUR) continue;
+    best = r;
   }
   if (!best) throw new Error('no Kp rows');
   return best;
