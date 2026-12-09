@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reykjaborg + Lali · Wednesday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA a one-day trail page: pick a version of the hike, and the map, the climb, the clock and the numbers all switch to it.
+   COLOUR paper / ink with hairlines; each version owns one colour.
+   TYPE Archivo wide for titles, Archivo for text, JetBrains Mono for times, distances, heights.
+   LAYOUT single column, 720px max. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfa,#0b0b0c);--ink:light-dark(#0d0d0e,#efefec);--mut:light-dark(#66666a,#8d8d92);--line:light-dark(#dcdcd8,#29292c);--box:light-dark(#f1f1ee,#141416);
+  --land:light-dark(#eeeee9,#131416);--water:light-dark(#b9d2e8,#1b3654);--road:light-dark(#c4c4be,#3a3a3f);--hill:light-dark(#dfe3d6,#1a1f1a);
+  --A:light-dark(#0f8f58,#35c98a);--B:light-dark(#1f6fe0,#5b9dff);--C:light-dark(#b07a00,#f0b429);--D:light-dark(#7a43d6,#b08cff);--acc:#ff4f12;
+  --display:"Archivo",system-ui,sans-serif;--body:"Archivo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 var(--body);overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:720px;margin:0 auto;padding:22px 16px 72px}
+.kicker{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--acc);margin:0 0 10px}
+h1{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:clamp(40px,12vw,68px);line-height:.92;letter-spacing:-.025em;margin:0}
+.sub{margin:14px 0 0;color:var(--mut);font-size:16px;max-width:44ch}
+
+.day{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);margin-top:20px}
+.day div{padding:10px 10px;border-right:1px solid var(--line)}
+.day div:last-child{border-right:0}
+.day b{display:block;font-family:var(--mono);font-size:16px;font-weight:700;white-space:nowrap}
+.day span{font-size:12px;color:var(--mut)}
+
+h2{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mut);margin:34px 0 10px}
+
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--ink)}
+.opt{appearance:none;background:none;color:inherit;font:inherit;text-align:left;border:0;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:12px;cursor:pointer;min-height:70px;display:flex;gap:10px;align-items:flex-start}
+.opt:nth-child(2n){border-right:0}
+.opt:nth-child(n+3){border-bottom:0}
+.opt i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--mono);font-style:normal;color:#fff;margin-top:1px}
+.opt b{display:block;font-family:var(--display);font-stretch:110%;font-size:15px;line-height:1.15}
+.opt span{display:block;font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-top:2px}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opt[aria-pressed=true] span{color:inherit;opacity:.75}
+.opt .rec{display:inline-block;font:700 10px var(--mono);letter-spacing:.06em;color:var(--acc);margin-left:4px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.map{display:block;width:100%;height:auto;border:1px solid var(--line);border-top:0;background:var(--land)}
+.m-land{fill:var(--land)}.m-hill{fill:var(--hill)}.m-water{fill:var(--water)}
+.m-river{fill:none;stroke:var(--water);stroke-width:7;stroke-linecap:round}
+.m-road{fill:none;stroke:var(--road);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.m-road.minor{stroke-width:5}
+.m-lab{font-family:var(--mono);font-size:26px;font-weight:600;fill:var(--mut)}
+.m-lab.big{font-size:30px;font-weight:700;fill:var(--ink)}
+.m-lab.water{fill:light-dark(#3d6890,#8fb6da);font-style:italic}
+.m-peak{fill:var(--ink)}
+.m-cabin{fill:var(--ink);stroke:var(--bg);stroke-width:6}
+.rt{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round;opacity:.16;transition:opacity .25s}
+.rt.on{opacity:1;stroke-width:14}
+.rA{stroke:var(--A)}.rB{stroke:var(--B)}.rC{stroke:var(--C)}.rD{stroke:var(--D)}
+.appr{fill:none;stroke:var(--ink);stroke-width:6;stroke-dasharray:2 16;stroke-linecap:round;opacity:.7}
+.cap{font-family:var(--mono);font-size:11px;color:var(--mut);margin:8px 0 0}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);margin-top:16px}
+.stats div{padding:11px 10px;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font-family:var(--mono);font-size:17px;font-weight:700;white-space:nowrap}
+.stats span{font-size:12px;color:var(--mut)}
+.desc{margin:14px 0 0;font-size:16px}
+
+.prof{display:block;width:100%;height:auto;border:1px solid var(--line);background:var(--box)}
+.prof .area{opacity:.18}
+.prof .ln{fill:none;stroke-width:3;stroke-linejoin:round}
+.prof text{font-family:var(--mono);font-size:12px;fill:var(--mut)}
+.prof .pk{font-weight:700;fill:var(--ink)}
+.prof .grid{stroke:var(--line);stroke-width:1}
+
+.clock{border:1px solid var(--line);list-style:none;margin:0;padding:0}
+.clock li{display:grid;grid-template-columns:72px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.clock li:last-child{border-bottom:0}
+.clock .t{padding:12px 0 12px 14px;font-family:var(--mono);font-weight:700;font-size:16px}
+.clock .b{padding:12px 14px 12px 4px;font-size:15px}
+.clock .b small{display:block;color:var(--mut);font-size:13.5px}
+.clock li.sun{background:var(--box)}
+.clock li.sun .t{color:var(--acc)}
+
+.rules{border:1px solid var(--line)}
+.rules div{padding:12px 14px;border-bottom:1px solid var(--line);font-size:15px}
+.rules div:last-child{border-bottom:0}
+.rules b{font-family:var(--display);font-stretch:110%}
+.rules span{color:var(--mut)}
+
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.03em;text-decoration:none;border:1px solid var(--ink);padding:11px 13px;min-height:44px;display:inline-flex;align-items:center}
+.btn::after{content:"↗";margin-left:7px}
+.btn.fill{background:var(--ink);color:var(--bg)}
+.foot{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);color:var(--mut);font-size:12.5px}
+@media(max-width:420px){.stats b,.day b{font-size:14px}.stats div,.day div{padding:9px 7px}.opt b{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.rt{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">WEDNESDAY 9 DEC · FROM THE CABIN</p>
+    <h1>Reykjaborg + Lali</h1>
+    <p class="sub">Two low summits above Hafravatn, with Esja, Úlfarsfell and the city below. Pick a version and the page follows.</p>
+  </header>
+
+  <div class="day">
+    <div><b>11:07</b><span>sunrise</span></div>
+    <div><b>15:34</b><span>sunset</span></div>
+    <div><b>−1 / 1°</b><span>dry</span></div>
+    <div><b>7 m/s</b><span>wind</span></div>
+  </div>
+
+  <h2>CHOOSE THE HIKE</h2>
+  <div class="pick" id="pick">
+    <button class="opt" data-o="A" aria-pressed="false"><i style="background:var(--A)">A</i><div><b>The classic</b><span>6.9 km loop · 300 m up</span></div></button>
+    <button class="opt" data-o="B" aria-pressed="false"><i style="background:var(--B)">B</i><div><b>Via Borgarvatn</b><span>6.1 km loop · 220 m up</span></div></button>
+    <button class="opt" data-o="C" aria-pressed="true"><i style="background:var(--C);color:#111">C</i><div><b>Lali only<em class="rec">TODAY</em></b><span>4.0 km loop · 160 m up</span></div></button>
+    <button class="opt" data-o="D" aria-pressed="false"><i style="background:var(--D)">D</i><div><b>The long one</b><span>11.7 km loop · 260 m up</span></div></button>
+  </div>
+
+  <svg class="map" id="map" viewBox="150 560 830 940" role="img" aria-label="Map of the hike options above Hafravatn, with the walk from the cabin">
+    <rect class="m-land" x="100" y="500" width="1000" height="1100"/>
+    <path class="m-hill" d="M360 800 Q430 640 620 610 Q780 600 860 660 Q900 760 760 880 Q640 950 520 930 Q420 900 360 800Z"/>
+    <path class="m-water" d="M200 790 Q235 765 262 776 L300 820 L340 870 L400 930 L450 985 Q478 1035 465 1090 Q445 1112 425 1102 L380 1076 L345 1086 L300 1060 L255 1040 L235 990 L225 930 L190 880 Q172 835 200 790Z"/>
+    <ellipse class="m-water" cx="705" cy="722" rx="27" ry="36"/>
+    <ellipse class="m-water" cx="705" cy="1262" rx="22" ry="30"/>
+    <ellipse class="m-water" cx="810" cy="1405" rx="52" ry="30" transform="rotate(-20 810 1405)"/>
+    <ellipse class="m-water" cx="962" cy="1212" rx="38" ry="62"/>
+    <path class="m-river" d="M400 1100 Q380 1170 470 1210 Q540 1180 600 1090 Q700 1060 780 1110 Q860 1150 960 1112 Q1080 1120 1190 1130"/>
+    <path class="m-road" d="M100 1432 L170 1432 Q290 1385 360 1415 L450 1445 L600 1449 Q690 1410 730 1440 Q790 1500 880 1498 L1010 1500"/>
+    <path class="m-road minor" d="M600 1449 Q590 1390 570 1330 Q545 1250 500 1180 Q470 1140 458 1100"/>
+    <path class="m-road" d="M458 1100 Q482 1040 452 975 Q420 925 390 900 L320 830 Q290 790 270 740 Q220 660 150 600"/>
+
+    <path class="appr" d="M600 1449 Q590 1390 570 1330 Q545 1250 500 1180 Q470 1140 458 1100 Q482 1040 452 975 L437 930"/>
+
+    <path class="rt rD" data-r="D" d="M437 930 Q600 960 760 860 Q870 780 860 690 Q840 610 740 640 Q690 660 650 705 Q590 660 520 690 Q455 720 425 785 Q405 850 437 930Z"/>
+    <path class="rt rB" data-r="B" d="M437 930 Q560 900 650 800 Q700 765 708 752 Q690 712 650 705 Q590 660 520 690 Q455 720 425 785 Q405 850 437 930Z"/>
+    <path class="rt rC" data-r="C" d="M437 930 Q470 860 445 805 Q435 790 425 785 Q395 830 400 880 Q410 915 437 930Z"/>
+    <path class="rt rA on" data-r="A" d="M437 930 Q500 880 545 830 Q600 770 645 705 Q590 660 520 690 Q455 720 425 785 Q405 850 437 930Z"/>
+
+    <path class="m-peak" d="M628 714 L645 682 L662 714Z"/><text class="m-lab big" x="672" y="690">Reykjaborg</text><text class="m-lab" x="672" y="722">286 m</text>
+    <path class="m-peak" d="M408 796 L425 764 L442 796Z"/><text class="m-lab big" x="300" y="752">Lali</text><text class="m-lab" x="300" y="784">244 m</text>
+    <text class="m-lab" x="745" y="770">Borgarvatn</text>
+    <text class="m-lab water" x="214" y="960">Hafravatn</text>
+    <circle cx="437" cy="930" r="13" class="m-cabin"/><text class="m-lab big" x="462" y="968">START</text><text class="m-lab" x="462" y="1000">Hafravatnsrétt</text>
+    <text class="m-lab" x="520" y="1240">3.3 km on foot</text>
+    <path class="m-cabin" d="M574 1471 L574 1443 L600 1419 L626 1443 L626 1471Z"/><text class="m-lab big" x="640" y="1440">CABIN</text>
+    <path d="M760 1480 h218" stroke="var(--ink)" stroke-width="5"/><path d="M760 1470 v20 M978 1470 v20" stroke="var(--ink)" stroke-width="5"/><text class="m-lab" x="830" y="1460">1 km</text>
+    <path d="M950 590 l16 40 l-16 -11 l-16 11z" fill="var(--ink)"/><text class="m-lab" x="940" y="660">N</text>
+  </svg>
+  <p class="cap">Drawn from your map screenshot. The trail lines are sketches showing which way each loop goes, not GPS tracks. Use the trail map buttons below for the exact path.</p>
+
+  <div class="stats" id="stats"></div>
+  <p class="desc" id="desc"></p>
+
+  <h2>THE CLIMB</h2>
+  <svg class="prof" id="prof" viewBox="0 0 680 190" role="img" aria-label="Rough height profile of the selected loop"></svg>
+  <p class="cap">Rough shape of the loop from the car park. The summit heights are real; the slopes between them are approximate.</p>
+
+  <h2>THE CLOCK</h2>
+  <ol class="clock" id="clock"></ol>
+
+  <h2>ON THE DAY</h2>
+  <div class="rules">
+    <div><b>Turn-back time.</b> <span id="turn"></span></div>
+    <div><b>Ice.</b> <span>It is just below freezing. If the path to Reykjaborg is glazed, switch to C (Lali only) or walk the lake loop. Slopes are where people slip.</span></div>
+    <div><b>Wind.</b> <span>7 m/s in the valley means more on the tops. Hat, gloves and the hood up on the ridge.</span></div>
+    <div><b>Markings.</b> <span>Stakes lead to Reykjaborg. From there a clear path runs on to the cairn on Lali.</span></div>
+    <div><b>Signal.</b> <span>Patchy around the lake. Go together and keep phones charged. Emergency: 112.</span></div>
+    <div><b>The dip.</b> <span>At the lake after you come down, while you are still warm. Walk in, standing depth, 1–2 minutes, tattoo arm out. Never onto ice.</span></div>
+  </div>
+
+  <div class="btns">
+    <a class="btn fill" id="g-start" target="_blank" rel="noopener">WALK TO THE START</a>
+    <a class="btn" href="https://utumallt.is/en/route/reykjaborg-and-lali" target="_blank" rel="noopener">OFFICIAL TRAIL MAP</a>
+    <a class="btn" href="https://www.komoot.com/guide/200694/hiking-around-hafravatn" target="_blank" rel="noopener">KOMOOT LOOPS</a>
+  </div>
+
+  <p class="foot">Loop A from the Icelandic Tourist Board route register; B, C and D from Komoot. Summit heights from the route register. Weather from your forecast screenshot; sunrise and sunset for Reykjavík.</p>
+</div>
+
+<script>
+{
+const START = 'Hafravatnsrétt, Mosfellsbær';
+document.getElementById('g-start').href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(START) + '&travelmode=walking';
+
+const O = {
+  A:{c:'--A', stats:[['6.9 km','the loop'],['13.5 km','door to door'],['300 m','climbing'],['~4 h','all in']],
+     desc:'The official route. Up through a patch of forest to Reykjaborg, along the ridge to the cairn on Lali, then down to the car park. The best views of the day, and the one to do if the paths are dry.',
+     prof:[[0,70],[1.4,150],[2.6,286],[3.5,215],[4.3,244],[5.6,120],[6.9,70]], peaks:[[2.6,'Reykjaborg'],[4.3,'Lali']],
+     clock:[['10:15','Leave the cabin','Torch on for the first stretch.'],['10:55','Hafravatnsrétt','Start of the loop.'],['11:45','Reykjaborg','First summit.'],['12:30','Lali','Second summit, the cairn.'],['13:15','Back at the car park',''],['13:30','Dip at the lake','Optional.'],['14:20','Home','Hot shower.'],['15:34','Sunset','A 70-minute margin.',1]],
+     turn:'If you are not on Reykjaborg by 12:15, skip the ridge and head down.'},
+  B:{c:'--B', stats:[['6.1 km','the loop'],['12.7 km','door to door'],['220 m','climbing'],['~3.5 h','all in']],
+     desc:'A gentler way up. Swings east past the small lake Borgarvatn before climbing Reykjaborg, then the same ridge to Lali. Same summits, less steep.',
+     prof:[[0,70],[1.6,120],[2.6,190],[3.1,286],[3.9,215],[4.5,244],[6.1,70]], peaks:[[3.1,'Reykjaborg'],[4.5,'Lali']],
+     clock:[['10:30','Leave the cabin',''],['11:10','Hafravatnsrétt','Start of the loop.'],['11:45','Borgarvatn','Small lake on the plateau.'],['12:10','Reykjaborg',''],['12:45','Lali',''],['13:20','Back at the car park',''],['13:35','Dip at the lake','Optional.'],['14:20','Home',''],['15:34','Sunset','A 70-minute margin.',1]],
+     turn:'If you are not at Borgarvatn by 12:00, turn back the way you came.'},
+  C:{c:'--C', stats:[['4.0 km','the loop'],['10.6 km','door to door'],['160 m','climbing'],['~3 h','all in']],
+     desc:'Just the nearer summit. Up to the cairn on Lali and straight back down. The safe choice if the slopes are icy or legs are tired, and it still gets you the view over the lake.',
+     prof:[[0,70],[1.6,244],[2.4,175],[4.0,70]], peaks:[[1.6,'Lali']],
+     clock:[['13:00','Leave the cabin','Eat first.'],['13:40','Hafravatnsrétt','Start of the loop.'],['14:20','Lali','The cairn.'],['15:00','Back at the car park','Skip the dip if you are late.'],['15:34','Sunset','Torches on for the road.',1],['15:40','Home','']],
+     turn:'Turn back at 14:30 wherever you are.'},
+  D:{c:'--D', stats:[['11.7 km','the loop'],['18.3 km','door to door'],['260 m','climbing'],['~5.5 h','all in']],
+     desc:'A full day. A wide loop out east over the plateau, round past Borgarvatn, then Reykjaborg and Lali on the way home. Only with an early start and dry paths.',
+     prof:[[0,70],[2.5,120],[4.5,200],[6.4,205],[7.6,286],[8.6,215],[9.3,244],[10.5,120],[11.7,70]], peaks:[[7.6,'Reykjaborg'],[9.3,'Lali']],
+     clock:[['09:40','Leave the cabin','Still twilight, so torches on.'],['10:20','Hafravatnsrétt','Start of the loop.'],['11:30','East side of the plateau',''],['12:20','Borgarvatn',''],['12:50','Reykjaborg',''],['13:30','Lali',''],['14:15','Back at the car park','No time for the dip.'],['15:00','Home',''],['15:34','Sunset','Only a 30-minute margin.',1]],
+     turn:'If you are not at Borgarvatn by 12:30, skip the summits and take the shortest way down.'}
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function profile(o){
+  const W=680,H=190,L=34,R=14,T=26,B=28, pts=o.prof, max=pts[pts.length-1][0];
+  const x=d=>L+(d/max)*(W-L-R), y=e=>T+(1-(e-40)/(300-40))*(H-T-B);
+  const line=pts.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ');
+  const col='var('+o.c+')';
+  let s='';
+  [100,200,300].forEach(e=>{s+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(e)+'" y2="'+y(e)+'"/><text x="2" y="'+(y(e)+4)+'">'+e+'</text>';});
+  s+='<polygon class="area" fill="'+col+'" points="'+x(0)+','+(H-B)+' '+line+' '+x(max)+','+(H-B)+'"/>';
+  s+='<polyline class="ln" stroke="'+col+'" points="'+line+'"/>';
+  o.peaks.forEach(p=>{const e=pts.find(q=>q[0]===p[0])[1];s+='<circle cx="'+x(p[0])+'" cy="'+y(e)+'" r="5" fill="'+col+'"/><text class="pk" text-anchor="middle" x="'+x(p[0])+'" y="'+(y(e)-10)+'">'+esc(p[1])+'</text>';});
+  s+='<text x="'+L+'" y="'+(H-8)+'">0 km</text><text text-anchor="end" x="'+(W-R)+'" y="'+(H-8)+'">'+max+' km</text>';
+  $('prof').innerHTML=s;
+}
+
+function show(k){
+  const o=O[k];
+  document.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed', b.dataset.o===k));
+  document.querySelectorAll('.rt').forEach(p=>p.classList.toggle('on', p.dataset.r===k));
+  const on=document.querySelector('.rt.on'); on.parentNode.insertBefore(on, on.parentNode.querySelector('.m-peak'));
+  $('stats').innerHTML=o.stats.map(s=>'<div><b>'+esc(s[0])+'</b><span>'+esc(s[1])+'</span></div>').join('');
+  $('desc').textContent=o.desc;
+  $('clock').innerHTML=o.clock.map(c=>'<li'+(c[3]?' class="sun"':'')+'><div class="t">'+c[0]+'</div><div class="b">'+esc(c[1])+(c[2]?'<small>'+esc(c[2])+'</small>':'')+'</div></li>').join('');
+  $('turn').textContent=o.turn;
+  profile(o);
+}
+$('pick').addEventListener('click', e=>{const b=e.target.closest('.opt'); if(b) show(b.dataset.o);});
+show('C');
+}
+</script>
+</body>
+</html>
