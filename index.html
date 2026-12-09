@@ -98,6 +98,79 @@ footer .bad{color:var(--red)}
 .tip{position:absolute;z-index:10;max-width:min(280px,calc(100vw - 32px));background:#18223a;border:1px solid #2a3654;border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .tip[hidden]{display:none}
 footer a{color:var(--muted)}
+/* Sky tonight */
+.hl{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px;color:#c3cddf}
+.hl li{padding-left:16px;position:relative}
+.hl li::before{content:"";position:absolute;left:2px;top:.6em;width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.hl b{color:var(--text);font-weight:650}
+.chart.night{margin-top:10px;cursor:pointer}
+.twl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--text);margin:8px 2px 0}
+.twl em{font-style:normal;color:var(--muted);margin-right:3px}
+.skymap{padding:10px}
+.sky-ctl{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.sky-ctl .seg button{padding:5px 10px}
+.tg{display:flex;gap:6px}
+.tg button,#sky-now{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--muted);padding:5px 10px;border-radius:999px;cursor:pointer}
+.tg button[aria-pressed="true"],#sky-now[aria-pressed="true"]{background:#1d2842;color:var(--text);border-color:#2a3654}
+.tg button:focus-visible,#sky-now:focus-visible,.sky-ctl .seg button:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+#sky-map svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.sk-con{fill:#8fb1ff;fill-opacity:.38;font-size:8.5px;letter-spacing:.08em}
+.sk-star{fill:#dfe6f3;fill-opacity:.65;font-size:9.5px}
+.sk-dso{fill:#b9c9ff;fill-opacity:.7;font-size:9px;font-style:italic}
+.sk-pl{font-size:11px;font-weight:650}
+.sk-met{fill:#ffc65c;font-size:10px}
+.sk-iss{fill:#fff;font-size:10.5px;font-weight:700}
+.sk-card{fill:var(--text);font-size:12px;font-weight:700}
+.sky-info{min-height:2.9em;font-size:13.5px;color:#c3cddf;margin:8px 4px 0;line-height:1.45}
+.sky-info b{color:var(--text)}
+.sky-time{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:8px 2px 2px}
+#sky-t{width:100%;accent-color:var(--green)}
+#sky-tl{font-size:13px;color:var(--text);white-space:nowrap;min-width:7.5em;text-align:right}
+.objs{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.objs li{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:start;padding:8px 6px;border-radius:8px;cursor:pointer}
+.objs li:hover{background:#111829}
+.objs li.sel{background:#14213a;box-shadow:inset 0 0 0 1px #2c5a4a}
+.objs li.off{opacity:.55}
+.objs i{width:12px;height:12px;border-radius:50%;margin-top:4px}
+.objs i.ring{border:1.5px dashed #b9c9ff;background:none}
+.objs b{font-size:15.5px;font-weight:650;margin-right:8px}
+.objs span{font-size:12.5px;color:var(--muted)}
+.objs p{margin:2px 0 0;font-size:13px;color:#aab6ca}
+.objs p.lk{color:var(--faint)}
+.objs em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;margin-top:2px}
+.objs em.up{color:var(--green)}
+.sub{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:14px 6px 4px}
+.iss-now,.iss-next{font-size:14px;color:#c3cddf;line-height:1.5}
+.iss-next{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.iss-now b,.iss-next b{color:var(--text)}
+.iss-now .go{color:var(--green);font-weight:650}
+.passes{margin-top:12px;background:none;border:1px solid var(--line)}
+.passes summary{text-transform:none;letter-spacing:0;font-size:13px;padding:9px 12px}
+.passes ul{list-style:none;padding:0 12px 10px;display:grid;gap:4px}
+.passes li{display:grid;grid-template-columns:3.4em 7.4em 1fr auto;gap:2px 10px;font-size:12.5px;color:var(--muted);padding:0}
+.passes li::before{display:none}
+.passes li span:nth-child(4){display:none}
+.passes li span,.passes li b{white-space:nowrap}
+.passes li b{font-weight:600;text-align:right}
+.passes li[data-k="good"],.passes li[data-k="low"]{color:var(--text)}
+.passes li[data-k="good"] b{color:var(--green)}
+.passes li[data-k="low"] b{color:var(--amber)}
+@media (min-width:620px){.passes li{grid-template-columns:3.6em 7.6em 9em 1fr auto}.passes li span:nth-child(4){display:block}}
+.src2{margin-top:10px;font-size:11.5px;color:var(--faint)}
+.met{padding-bottom:12px;margin-bottom:4px}
+.met .mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.met .mh b{font-size:17px;color:var(--amber)}
+.met .mh span{font-size:12.5px;color:var(--muted)}
+.met .bar{position:relative;height:6px;border-radius:3px;background:#222b3e;margin:8px 0}
+.met .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--amber);opacity:.55}
+.met .bar b{position:absolute;top:-4px;width:3px;height:14px;margin-left:-1.5px;border-radius:2px;background:var(--text)}
+.met p{margin:4px 0 0;font-size:13.5px;color:#c3cddf}
+.met p b{color:var(--text)}
+.none{margin:0;font-size:14px;color:var(--muted)}
+.metl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.metl li{display:grid;grid-template-columns:1fr auto auto auto;gap:4px 12px;font-size:13.5px;color:var(--muted);align-items:baseline}
+.metl li b{color:var(--text);font-weight:600}
+.metl li em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--faint);margin-top:-4px}
 </style>
 </head>
 <body>
@@ -160,6 +233,47 @@ footer a{color:var(--muted)}
     <div class="chart" id="c-kp"><div class="empty">Loading…</div></div>
   </section>
 
+  <section id="sky">
+    <h2>Sky tonight<button type="button" class="i" aria-label="What is this?" data-tip="Everything else worth seeing tonight from your spot: darkness, the Moon, planets, meteors and the space station. Times are Iceland time.">!</button></h2>
+    <div class="card" id="sky-high"><div class="empty">Working out tonight’s sky…</div></div>
+    <div class="chart night" id="sky-night"></div>
+    <div class="twl" id="sky-twl"></div>
+  </section>
+
+  <section>
+    <h2>Sky map<button type="button" class="i" aria-label="What is this?" data-tip="Dome: lie on your back with your head to the north, so east is on the left. Or pick a direction to face. Green band: a rough guess of where the aurora oval sits for the current Kp. Drag the slider to see the sky later tonight.">!</button></h2>
+    <div class="chart skymap">
+      <div class="sky-ctl">
+        <div class="seg" id="sky-view" role="group" aria-label="Map view">
+          <button type="button" data-v="dome">Dome</button><button type="button" data-v="N">N</button><button type="button" data-v="E">E</button><button type="button" data-v="S">S</button><button type="button" data-v="W">W</button>
+        </div>
+        <div class="tg"><button type="button" id="sky-lines">Lines</button><button type="button" id="sky-names">Names</button></div>
+      </div>
+      <div id="sky-map"></div>
+      <div class="sky-info" id="sky-info" aria-live="polite"></div>
+      <div class="sky-time">
+        <button type="button" id="sky-now">Now</button>
+        <input type="range" id="sky-t" aria-label="Time tonight">
+        <output id="sky-tl" for="sky-t"></output>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Planets &amp; Moon<button type="button" class="i" aria-label="What is this?" data-tip="Planets look like bright stars that do not twinkle. Magnitude: lower is brighter. Negative numbers are brighter than any star. Tap a row to find it on the map.">!</button></h2>
+    <div class="card" id="sky-objs"></div>
+  </section>
+
+  <section>
+    <h2>Space station<button type="button" class="i" aria-label="What is this?" data-tip="The ISS is visible when it is lit by the Sun while your sky is dark. It looks like a steady bright star gliding across the sky in a few minutes, with no blinking lights.">!</button></h2>
+    <div class="card" id="sky-iss"><div class="empty">Loading ISS orbit…</div></div>
+  </section>
+
+  <section>
+    <h2>Meteor showers<button type="button" class="i" aria-label="What is this?" data-tip="Meteors seem to fly out from one point, the radiant. The higher it is, the more you see. Rates are rough, for a dark site with your whole sky in view.">!</button></h2>
+    <div class="card" id="sky-met"></div>
+  </section>
+
   <details>
     <summary>Tips</summary>
     <ul>
@@ -172,7 +286,7 @@ footer a{color:var(--muted)}
 
   <footer>
     <div class="src" id="src"></div>
-    <div>Data: <a href="https://www.swpc.noaa.gov/" rel="noopener">NOAA SWPC</a> · <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a></div>
+    <div>Data: <a href="https://www.swpc.noaa.gov/" rel="noopener">NOAA SWPC</a> · <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> · <a href="https://celestrak.org/" rel="noopener">CelesTrak</a> · <a href="https://github.com/cosinekitty/astronomy" rel="noopener">Astronomy Engine</a> · <a href="https://github.com/ofrohn/d3-celestial" rel="noopener">d3-celestial</a> stars</div>
   </footer>
 </main>
 <div class="tip" id="tip" role="tooltip" hidden></div>
@@ -876,19 +990,22 @@ function render() {
   }
   tick();
 
-  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.loc === S.loc)));
+  document.querySelectorAll('.hd .seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.loc === S.loc)));
 
   bzChart(document.getElementById('c-bz'), d.mag);
   cloudChart(document.getElementById('c-cloud'), d.c, d.now);
   kpChart(document.getElementById('c-kp'), d.series, d.now);
   renderChecks(d);
   renderSources();
+  // Hand the sky section (sky.js) the location and live values it shares with this page.
+  window.auroraNow = { locKey: S.loc, loc: LOCS[S.loc], kp: kpShown, chance: d.chance, cloud: d.c ? d.c.hours : null };
+  document.dispatchEvent(new Event('aurora:update'));
   return { d, lv };
 }
 
 /* ---------- wiring ---------- */
 
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setLoc(b.dataset.loc)));
+document.querySelectorAll('.hd .seg button').forEach(b => b.addEventListener('click', () => setLoc(b.dataset.loc)));
 document.getElementById('bell').addEventListener('click', toggleAlerts);
 
 let resizeRaf = 0, lastW = 0;
@@ -940,5 +1057,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); 
 addEventListener('resize', closeTip);
 })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js" defer></script>
+<script src="sky-data.js" defer></script>
+<script src="sky.js" defer></script>
 </body>
 </html>
